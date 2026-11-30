@@ -25,8 +25,23 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 function safeBuild() { try { build(); } catch (e) { console.error('Build failed:', e.message); } }
 safeBuild();
 
+// The same response headers as the live site (vercel.json), so security rules can be tried here first.
+const HEADER_RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers
+  .map(r => ({ re: new RegExp('^' + r.source + '$'), headers: r.headers }));
+function vercelHeaders(res, p) {
+  for (const r of HEADER_RULES) if (r.re.test(p)) for (const h of r.headers) {
+    if (h.key === 'Strict-Transport-Security' || /upgrade-insecure/.test(h.value) && h.key === 'Content-Security-Policy') {
+      if (h.key === 'Content-Security-Policy') res.setHeader(h.key, h.value.replace(/;\s*upgrade-insecure-requests/, ''));
+      continue; // https only on the live site
+    }
+    if (h.key === 'Cache-Control' && /immutable|max-age/.test(h.value)) continue;
+    res.setHeader(h.key, h.value);
+  }
+}
+
 http.createServer((req, res) => {
   const p0 = req.url.split('?')[0];
+  vercelHeaders(res, p0);
   if (p0 === '/api/admin') return api.handleAdmin(req, res);
   if (p0 === '/api/book') return api.handleBook(req, res);
   let p = decodeURIComponent(p0);

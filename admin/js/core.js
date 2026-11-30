@@ -82,7 +82,8 @@ export const DAY_NAMES = DAYS;
 export const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 export function waLink(phone, text) { return 'https://wa.me/' + String(phone || '').replace(/[^\d]/g, '') + (text ? '?text=' + encodeURIComponent(text) : ''); }
 export function csv(rows, name) {
-  const esc = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  // A cell starting with = @ (or + - not followed by a digit) would run as a formula in Excel or Sheets.
+  const esc = v => { let s = v == null ? '' : String(v); if (/^[=@\t\r]|^[+-](?![\d\s(])/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const text = rows.map(r => r.map(esc).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' }));

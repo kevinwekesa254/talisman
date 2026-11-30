@@ -74,7 +74,7 @@ export function Account() {
     <div class="row"><${Avatar} name=${u.name} size="lg" /><div><b>${u.name}</b><br/><span class="muted">${u.email} · ${s.me.roles[u.role]}</span></div></div>
     <form class="stack" onSubmit=${save}>
       <${Field} label="Current password"><input class="input" type="password" autocomplete="current-password" value=${f.current} onInput=${e => setF(Object.assign({}, f, { current: e.target.value }))} /></${Field}>
-      <${Field} label="New password" hint="At least 8 characters."><input class="input" type="password" autocomplete="new-password" minlength="8" value=${f.next} onInput=${e => setF(Object.assign({}, f, { next: e.target.value }))} /></${Field}>
+      <${Field} label="New password" hint="At least 10 characters."><input class="input" type="password" autocomplete="new-password" minlength="10" value=${f.next} onInput=${e => setF(Object.assign({}, f, { next: e.target.value }))} /></${Field}>
       <button class="btn btn--primary" style="justify-self:start">Change password</button>
     </form>
   </div></div>`;

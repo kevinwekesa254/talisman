@@ -58,6 +58,14 @@ function decode(s) {
     return Object.prototype.hasOwnProperty.call(ENT, e.toLowerCase()) ? ENT[e.toLowerCase()] : m;
   });
 }
+// Only ordinary web, email and phone links; never javascript: or data: links.
+function safeUrl(u) {
+  var s = String(u == null ? '' : u).replace(/[\u0000-\u0020\u007f-\u009f]/g, '');
+  if (!s) return '';
+  var m = /^([a-z][a-z0-9+.-]*):/i.exec(s);
+  if (!m) return s;
+  return /^(https?|mailto|tel)$/i.test(m[1]) ? s : '#';
+}
 function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function escapeAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
 
@@ -77,7 +85,7 @@ function htmlToText(html) {
 
 function textToHtml(text) {
   return escapeHtml(String(text == null ? '' : text).trim())
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, h) { return '<a href="' + h.replace(/"/g, '&quot;') + '">' + t + '</a>'; })
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, h) { return '<a href="' + safeUrl(h).replace(/"/g, '&quot;') + '">' + t + '</a>'; })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\r?\n/g, '<br>');
@@ -158,4 +166,4 @@ function readJson(p, fallback) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return fallback; }
 }
 
-module.exports = { ROOT, CONTENT, PAGES, load, decode, escapeHtml, escapeAttr, htmlToText, textToHtml, readSchema, readSeo, readJson };
+module.exports = { ROOT, CONTENT, PAGES, load, decode, safeUrl, escapeHtml, escapeAttr, htmlToText, textToHtml, readSchema, readSeo, readJson };

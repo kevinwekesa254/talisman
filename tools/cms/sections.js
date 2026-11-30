@@ -14,11 +14,19 @@
   else root.TalismanSections = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
 
+  // Only ordinary web, email and phone links; never javascript: or data: links.
+  function safeUrl(u) {
+    var s = String(u == null ? '' : u).replace(/[\u0000-\u0020\u007f-\u009f]/g, '');
+    if (!s) return '';
+    var m = /^([a-z][a-z0-9+.-]*):/i.exec(s);
+    if (!m) return s;
+    return /^(https?|mailto|tel)$/i.test(m[1]) ? s : '#';
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // *italic*, **bold**, [words](link), new line = line break
   function inline(text) {
     return esc(String(text == null ? '' : text).trim()).replace(/&quot;/g, '"')
-      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, h) { return '<a href="' + h.replace(/"/g, '&quot;') + '">' + t + '</a>'; })
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, h) { return '<a href="' + safeUrl(h).replace(/"/g, '&quot;') + '">' + t + '</a>'; })
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/\r?\n/g, '<br>');
@@ -46,11 +54,11 @@
   function img(ctx, path, v, cls, sizes) {
     v = v || {};
     if (!v.src) return '<div class="blk__ph"' + p(ctx, path) + '>Add a picture</div>';
-    return '<img class="' + (cls || '') + '" src="' + esc(ctx.src ? ctx.src(v.src) : v.src) + '" alt="' + esc(v.alt) + '" loading="lazy" decoding="async"' + (sizes ? ' sizes="' + sizes + '"' : '') + p(ctx, path) + '>';
+    return '<img class="' + (cls || '') + '" src="' + esc(safeUrl(ctx.src ? ctx.src(v.src) : v.src)) + '" alt="' + esc(v.alt) + '" loading="lazy" decoding="async"' + (sizes ? ' sizes="' + sizes + '"' : '') + p(ctx, path) + '>';
   }
   function link(ctx, path, v, cls) {
     if (!v || !v.label) return '';
-    return '<a class="' + cls + '" href="' + esc(v.href || '#') + '"' + p(ctx, path) + '>' + inline(v.label) + '</a>';
+    return '<a class="' + cls + '" href="' + esc(safeUrl(v.href) || '#') + '"' + p(ctx, path) + '>' + inline(v.label) + '</a>';
   }
   function text(ctx, tag, path, v, cls) {
     if (!v && !ctx.edit) return '';
@@ -256,6 +264,7 @@
     order: ['split', 'banner', 'cards', 'gallery', 'statement', 'columns', 'faq', 'cta'],
     inline: inline,
     esc: esc,
+    safeUrl: safeUrl,
     create: function (type) { return { id: newId(), type: type, data: clone(T[type].defaults) }; },
     render: function (entry, ctx) {
       var t = T[entry.type];

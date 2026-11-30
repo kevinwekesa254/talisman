@@ -32,7 +32,7 @@ function Auth() {
       ${err && html`<div class="err" role="alert">${err}</div>`}
       ${setup && html`<${Field} label="Your name"><input class="input" required value=${f.name} onInput=${up('name')} autocomplete="name" /></${Field}>`}
       <${Field} label="Email"><input class="input" type="email" required value=${f.email} onInput=${up('email')} autocomplete="email" /></${Field}>
-      <${Field} label="Password" hint=${setup ? 'At least 8 characters.' : ''}><input class="input" type="password" required minlength=${setup ? 8 : 1} value=${f.password} onInput=${up('password')} autocomplete=${setup ? 'new-password' : 'current-password'} /></${Field}>
+      <${Field} label="Password" hint=${setup ? 'At least 10 characters.' : ''}><input class="input" type="password" required minlength=${setup ? 10 : 1} value=${f.password} onInput=${up('password')} autocomplete=${setup ? 'new-password' : 'current-password'} /></${Field}>
       ${setup && !s.me.setup.local && html`<${Field} label="Setup code" hint="Your web developer has this. It stops anyone else from creating the first account."><input class="input" required value=${f.code} onInput=${up('code')} /></${Field}>`}
       <button class="btn btn--primary" style="height:44px;justify-content:center" disabled=${busy}>${busy ? 'One moment…' : setup ? 'Create account' : 'Sign in'}</button>
       ${!setup && html`<p class="small muted">Forgotten your password? Ask an admin to reset it from the Team page.</p>`}

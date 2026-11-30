@@ -370,7 +370,7 @@ export function Editor({ name }) {
           ${tab === 'seo' && html`<${SeoPanel} content=${content} change=${change} frame=${frame} page=${data.page} />`}
         </div>
       </aside>
-      <div class="ed__canvas"><iframe ref=${frame} class=${'ed__frame' + (loading ? ' is-loading' : '')} style=${'width:' + width} title="Page preview"></iframe></div>
+      <div class="ed__canvas"><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" ref=${frame} class=${'ed__frame' + (loading ? ' is-loading' : '')} style=${'width:' + width} title="Page preview"></iframe></div>
     </div>
   </div>`;
 }

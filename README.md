@@ -199,3 +199,16 @@ Every page is the same shell, so the split is mechanical:
   find-and-replace needed in the body markup.
 - Both forms simulate success in JS — point them at Contact Form 7 or an `admin-ajax`
   endpoint, keeping the existing markup and validation. Add a nonce/honeypot there.
+
+## Security
+
+What protects the site and the admin, and what to keep in mind when changing things.
+
+- **Signing in.** Passwords are hashed with scrypt; at least 10 characters. Sign-in is limited to 8 tries per account and 30 per address every 15 minutes. The session cookie is `__Host-`, HttpOnly, Secure and SameSite=Lax, lasts 7 days, and is cut off when the password changes or the account is switched off.
+- **Roles.** Every admin request is checked on the server against the person's role, not just hidden in the menu.
+- **Forged requests.** Anything that changes data must come from this site (Origin / Sec-Fetch-Site) and be sent as JSON. The booking form is held to the same rule, plus a hidden spam trap, 8 requests per address an hour and 400 a day overall.
+- **Content.** Text from the admin or the booking form is escaped before it reaches a page. Formatted text keeps only plain formatting tags. Links may only be web, email or phone links. The page editor's preview runs in a sandbox.
+- **Uploads.** Pictures must really be JPG, PNG, WebP or GIF (checked from the file's bytes, not its name); menus must be PDFs. SVG uploads are refused. The admin can only write to the content and picture folders.
+- **Headers** (vercel.json): a Content Security Policy that only allows this site, Google Fonts, cdnjs (Leaflet, with an integrity check) and OpenStreetMap map tiles; HSTS; no framing of the admin; nosniff; a strict referrer policy; camera, microphone and location switched off.
+- **Inline scripts.** The policy lists the fingerprint of the one inline script on each page. If you change it, `npm run build` stops and prints the new fingerprint to put in both Content-Security-Policy headers in vercel.json.
+- **Secrets** live only in Vercel's environment variables (SESSION_SECRET, KV_REST_API_*, GITHUB_TOKEN, ADMIN_SETUP_CODE). Nothing secret is in the repository. `npm run dev` uses the same headers as the live site.

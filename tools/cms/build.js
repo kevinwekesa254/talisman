@@ -15,7 +15,30 @@ const fs = require('fs');
 const path = require('path');
 const { marked } = require('marked');
 const lib = require('./lib');
-const { ROOT, CONTENT, PAGES, load, textToHtml, escapeHtml, escapeAttr, readSchema, readSeo, readJson } = lib;
+const { ROOT, CONTENT, PAGES, load, safeUrl, textToHtml, escapeHtml, escapeAttr, readSchema, readSeo, readJson } = lib;
+
+/* Formatted text from the admin may only use plain formatting tags.
+   Anything else (scripts, frames, styles, event handlers) is dropped, and
+   links may only point to web pages, email or phone numbers. */
+const RICH_TAGS = new Set(['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'a', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'h5', 'blockquote', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'code', 'pre', 'span', 'small', 'sup', 'sub']);
+const DROP_TAGS = 'script, style, iframe, frame, frameset, object, embed, link, meta, base, form, input, button, textarea, select, svg, math, template, noscript';
+function cleanRich(html) {
+  const $ = load('<div id="r">' + html + '</div>');
+  const root = $('#r');
+  root.find(DROP_TAGS).remove();
+  root.find('*').each((i, el) => {
+    const keep = RICH_TAGS.has(el.tagName.toLowerCase());
+    const attrs = Object.keys(el.attribs || {});
+    for (const a of attrs) if (!(keep && el.tagName === 'a' && (a === 'href' || a === 'title'))) $(el).removeAttr(a);
+    if (el.tagName === 'a') {
+      const h = safeUrl($(el).attr('href'));
+      if (h) $(el).attr('href', h);
+      if (/^https?:/i.test(h)) $(el).attr('rel', 'noopener noreferrer');
+    }
+    if (!keep) $(el).replaceWith($(el).contents());
+  });
+  return root.html();
+}
 const Sections = require('./sections');
 
 const DIST = path.join(ROOT, 'dist');
@@ -146,7 +169,7 @@ function swapPreload($, from, to) {
 function applyImage($, el, v, o) {
   const $el = $(el);
   const old = $el.attr('src');
-  const src = v.src || old;
+  const src = safeUrl(v.src) || old;
   const out = o.edit ? src : versioned(src);
   $el.attr('src', out);
   swapPreload($, old, out); // hero pictures are preloaded in <head>
@@ -163,7 +186,7 @@ function applyImage($, el, v, o) {
   const $source = $el.parent('picture').find('source[srcset]').first();
   if ($source.length) {
     const oldMob = $source.attr('srcset');
-    const mob = o.edit ? (v.mobile_src || src) : versioned(v.mobile_src || src);
+    const mob = o.edit ? (safeUrl(v.mobile_src) || src) : versioned(safeUrl(v.mobile_src) || src);
     $source.attr('srcset', mob);
     swapPreload($, oldMob, mob);
   }
@@ -173,13 +196,46 @@ function applyField($, el, type, v, o, pathName) {
   if (o.edit) $el.attr('data-cms-path', pathName);
   if (v === undefined || v === null) return;
   if (type === 'image') return applyImage($, el, v, o);
-  if (type === 'link') { $el.html(textToHtml(v.label)); if (v.href) $el.attr('href', v.href); return; }
+  if (type === 'link') { $el.html(textToHtml(v.label)); if (v.href) $el.attr('href', safeUrl(v.href) || '#'); return; }
   if (type === 'label') return $el.html(escapeHtml(v));
   $el.html(textToHtml(v));
 }
 function fieldType($el) { return $el.is('img') ? 'image' : $el.is('a') ? 'link' : $el.is('button') ? 'label' : 'text'; }
 
+// Contact details and hours as saved from the admin, limited to what each field can hold.
+function tidySite(site) {
+  const s = Object.assign({}, site);
+  const HHMM = /^\d{1,2}:\d{2}$/;
+  s.closed_days = (Array.isArray(s.closed_days) ? s.closed_days : []).filter(d => DAYS.includes(d));
+  s.hours = (Array.isArray(s.hours) ? s.hours : []).map(r => Object.assign({}, r, {
+    days: (Array.isArray(r.days) ? r.days : []).filter(d => DAYS.includes(d)),
+    opens: HHMM.test(r.opens || '') ? r.opens : '', closes: HHMM.test(r.closes || '') ? r.closes : ''
+  }));
+  s.email = /^[^\s@<>"']+@[^\s@<>"']+$/.test(s.email || '') ? s.email : '';
+  s.phone = String(s.phone || '').replace(/[^\d+()\s-]/g, '');
+  for (const k of ['instagram', 'facebook']) s[k] = /^https:\/\//i.test(s[k] || '') ? s[k] : '';
+  return s;
+}
+
+// The security policy in vercel.json only lets inline scripts run if their fingerprint is listed.
+// If an inline <script> in a page changes, the build stops and says what to put there.
+function checkInlineScripts() {
+  const policy = JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers);
+  const missing = new Set();
+  for (const f of fs.readdirSync(DIST).filter(f => f.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(DIST, f), 'utf8');
+    const re = /<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g;
+    let m;
+    while ((m = re.exec(html))) {
+      const h = "'sha256-" + require('crypto').createHash('sha256').update(m[1]).digest('base64') + "'";
+      if (!policy.includes(h)) missing.add(h + ' (' + f + ')');
+    }
+  }
+  if (missing.size) throw new Error('An inline script changed. Add its fingerprint to script-src in vercel.json (both Content-Security-Policy headers), or the browser will block it:\n  ' + [...missing].join('\n  '));
+}
+
 function renderPage(page, content, site, menus, opts) {
+  site = tidySite(site);
   const o = opts || {};
   const $ = load(fs.readFileSync(path.join(ROOT, page.file), 'utf8'));
   const sections = content || {};
@@ -208,7 +264,7 @@ function renderPage(page, content, site, menus, opts) {
     $(sec).find('[data-cms-rich]').each((j, el) => {
       if (o.edit) $(el).attr('data-cms-path', key + '.' + $(el).attr('data-cms-rich'));
       const md = data[$(el).attr('data-cms-rich')];
-      if (typeof md === 'string') $(el).html('\n' + marked.parse(md) + '\n');
+      if (typeof md === 'string') $(el).html('\n' + cleanRich(marked.parse(md)) + '\n');
     });
   });
 
@@ -245,11 +301,11 @@ function renderPage(page, content, site, menus, opts) {
   const seo = (content && content.seo) || {};
   const abs = p => (/^https?:/.test(p) ? p : BASE + '/' + String(p).replace(/^\//, ''));
   if (seo.title) {
-    $('title').text(seo.title);
+    $('title').html(escapeHtml(seo.title));
     $('meta[property="og:title"], meta[name="twitter:title"]').attr('content', seo.title);
   }
   if (seo.description) $('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]').attr('content', seo.description);
-  if (seo.image) $('meta[property="og:image"], meta[name="twitter:image"]').attr('content', abs(seo.image));
+  if (seo.image) $('meta[property="og:image"], meta[name="twitter:image"]').attr('content', abs(safeUrl(seo.image)));
   if (typeof seo.noindex === 'boolean') $('meta[name="robots"]').attr('content', seo.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
 
   // Structured data for search engines
@@ -266,7 +322,8 @@ function renderPage(page, content, site, menus, opts) {
       }
       if (d['@type'] === 'WebSite' && seo.description) d.description = seo.description;
     });
-    $(s).html(JSON.stringify(data));
+    // \u003c keeps a "</script>" typed into a field from ending this block early.
+    $(s).html(JSON.stringify(data).replace(/</g, '\\u003c'));
   });
 
   // Editing marks are for the editor only
@@ -292,7 +349,7 @@ function renderPage(page, content, site, menus, opts) {
   const telOf = p => 'tel:' + String(p).replace(/[^\d+]/g, '');
   swap(telOf(TEMPLATE_SITE.phone), telOf(site.phone));
   swap(TEMPLATE_SITE.phone, escapeHtml(site.phone));
-  swap('mailto:' + TEMPLATE_SITE.email, 'mailto:' + site.email);
+  swap('mailto:' + TEMPLATE_SITE.email, 'mailto:' + escapeAttr(site.email));
   swap(TEMPLATE_SITE.email, escapeHtml(site.email));
   swap(TEMPLATE_SITE.instagram, escapeAttr(site.instagram));
   swap(TEMPLATE_SITE.facebook, escapeAttr(site.facebook));
@@ -374,6 +431,7 @@ function build() {
   }
   // The admin uses the same section templates for its library and preview.
   fs.copyFileSync(path.join(__dirname, 'sections.js'), path.join(DIST, 'admin', 'sections.js'));
+  checkInlineScripts();
   console.log('Built ' + PAGES.length + ' pages into dist/ in ' + (Date.now() - t0) + ' ms');
 }
 

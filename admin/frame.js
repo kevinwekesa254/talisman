@@ -13,18 +13,18 @@
     '[data-cms-path]{cursor:text}',
     'img[data-cms-path],.blk__ph{cursor:pointer}',
     '[data-cms-hidden]{position:relative;opacity:.38;filter:grayscale(.8)}',
-    '[data-cms-hidden]::after{content:"Hidden on the site";position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:50;background:#1F2433;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;border-radius:999px}',
+    '[data-cms-hidden]::after{content:"Hidden on the site";position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:50;background:#1B1614;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;border-radius:999px}',
     '.tx-box{position:absolute;pointer-events:none;z-index:2147483000;border-radius:2px}',
-    '.tx-sec{outline:2px solid #5B6BF5;outline-offset:-2px}',
-    '.tx-sec.is-sel{outline-width:2px;box-shadow:inset 0 0 0 9999px rgba(91,107,245,.04)}',
-    '.tx-el{outline:1.5px dashed #5B6BF5;outline-offset:3px}',
-    '.tx-el.is-sel{outline:2px solid #5B6BF5;background:rgba(91,107,245,.06)}',
-    '.tx-bar{position:absolute;z-index:2147483001;display:flex;gap:2px;background:#5B6BF5;border-radius:8px;padding:3px;box-shadow:0 6px 18px -6px rgba(40,50,120,.45);font:600 12px/1 system-ui,-apple-system,sans-serif}',
+    '.tx-sec{outline:2px solid #6B222A;outline-offset:-2px}',
+    '.tx-sec.is-sel{outline-width:2px;box-shadow:inset 0 0 0 9999px rgba(107,34,42,.04)}',
+    '.tx-el{outline:1.5px dashed #6B222A;outline-offset:3px}',
+    '.tx-el.is-sel{outline:2px solid #6B222A;background:rgba(107,34,42,.06)}',
+    '.tx-bar{position:absolute;z-index:2147483001;display:flex;gap:2px;background:#6B222A;border-radius:8px;padding:3px;box-shadow:0 6px 18px -6px rgba(60,20,24,.45);font:600 12px/1 system-ui,-apple-system,sans-serif}',
     '.tx-bar span{color:#fff;padding:7px 8px 7px 6px;white-space:nowrap}',
     '.tx-bar button{all:unset;cursor:pointer;color:#fff;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:15px}',
     '.tx-bar button:hover{background:rgba(255,255,255,.18)}',
-    '.tx-add{position:absolute;z-index:2147483001;transform:translate(-50%,-50%);all:unset;cursor:pointer;background:#5B6BF5;color:#fff;border-radius:999px;font:600 12px/1 system-ui,sans-serif;padding:7px 12px 7px 10px;box-shadow:0 6px 16px -6px rgba(40,50,120,.5);display:none}',
-    '.tx-add:hover{background:#4A59E6}'
+    '.tx-add{position:absolute;z-index:2147483001;transform:translate(-50%,-50%);all:unset;cursor:pointer;background:#6B222A;color:#fff;border-radius:999px;font:600 12px/1 system-ui,sans-serif;padding:7px 12px 7px 10px;box-shadow:0 6px 16px -6px rgba(60,20,24,.5);display:none}',
+    '.tx-add:hover{background:#8A2E37}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -59,7 +59,7 @@
     if (!sec) { bar.style.display = 'none'; add.style.display = 'none'; return; }
     var custom = sec.hasAttribute('data-cms-custom');
     var hidden = sec.hasAttribute('data-cms-hidden');
-    bar.innerHTML = '<span>' + (sec.getAttribute('data-cms-sec-label') || 'Section') + '</span>' +
+    bar.innerHTML = '<span>' + String(sec.getAttribute('data-cms-sec-label') || 'Section').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }) + '</span>' +
       '<button data-act="up" title="Move up">' + ICON.up + '</button><button data-act="down" title="Move down">' + ICON.down + '</button>' +
       (custom ? '<button data-act="duplicate" title="Duplicate">' + ICON.copy + '</button>' : '') +
       '<button data-act="hide" title="' + (hidden ? 'Show on the site' : 'Hide on the site') + '">' + (hidden ? ICON.show : ICON.hide) + '</button>' +

@@ -15,15 +15,17 @@ function send(res, code, data, headers) {
   res.statusCode = code;
   res.setHeader('Content-Type', typeof data === 'string' ? 'text/html; charset=utf-8' : 'application/json');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   for (const [k, v] of Object.entries(headers || {})) res.setHeader(k, v);
   res.end(typeof data === 'string' ? data : JSON.stringify(data));
 }
-async function body(req) {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
-  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (e) { return {}; } }
+async function body(req, max) {
+  max = max || 8e6;
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) { if (JSON.stringify(req.body).length > max) throw Object.assign(new Error('That is too large.'), { status: 413 }); return req.body; }
+  if (typeof req.body === 'string') { if (req.body.length > max) throw Object.assign(new Error('That is too large.'), { status: 413 }); try { return JSON.parse(req.body); } catch (e) { return {}; } }
   const chunks = [];
   let size = 0;
-  for await (const c of req) { size += c.length; if (size > 8e6) throw Object.assign(new Error('That file is too large.'), { status: 413 }); chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > max) throw Object.assign(new Error('That file is too large.'), { status: 413 }); chunks.push(c); }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) { return {}; }
 }
 function query(req) { return Object.fromEntries(new URL(req.url, 'http://x').searchParams); }
@@ -36,6 +38,19 @@ function cookies(req) {
 const now = () => new Date().toISOString();
 const clean = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 200);
 const phoneKey = p => String(p || '').replace(/[^\d]/g, '');
+// Compare secrets in constant time so their length or content cannot be guessed from timing.
+function same(a, b) {
+  const x = crypto.createHash('sha256').update(String(a == null ? '' : a)).digest();
+  const y = crypto.createHash('sha256').update(String(b == null ? '' : b)).digest();
+  return crypto.timingSafeEqual(x, y) && String(a) === String(b);
+}
+// The visitor's address as Vercel reports it (not the spoofable first entry of x-forwarded-for).
+function clientIp(req) {
+  const h = req.headers;
+  return String(h['x-real-ip'] || h['x-vercel-forwarded-for'] || String(h['x-forwarded-for'] || '').split(',').pop() || (req.socket && req.socket.remoteAddress) || 'unknown').trim();
+}
+const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+const MIN_PASSWORD = 10;
 
 /* ------------------------------------------------------------ team and roles */
 const ROLES = {
@@ -50,8 +65,9 @@ function hashPassword(pw, salt) {
 }
 function publicUser(u) { return u && { email: u.email, name: u.name, role: u.role, created: u.created, last_login: u.last_login, disabled: !!u.disabled, can: (ROLES[u.role] || {}).can || [] }; }
 
-const COOKIE = 'tal_admin';
-const DAYS = 14;
+// __Host- cookies are only accepted over HTTPS, for this exact host, on every path.
+const COOKIE = store.LOCAL ? 'tal_admin' : '__Host-tal_admin';
+const DAYS = 7;
 function sign(s) { return crypto.createHmac('sha256', store.secret()).update(s).digest('base64url'); }
 function sessionCookie(user) {
   const payload = Buffer.from(JSON.stringify({ e: user.email, x: Date.now() + DAYS * 864e5, v: user.hash.slice(0, 8) })).toString('base64url');
@@ -61,7 +77,7 @@ async function currentUser(req) {
   const raw = cookies(req)[COOKIE];
   if (!raw || !store.secret()) return null;
   const [payload, sig] = raw.split('.');
-  if (!payload || !sig || sign(payload) !== sig) return null;
+  if (!payload || !sig || !same(sign(payload), sig)) return null;
   let s; try { s = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch (e) { return null; }
   if (!s.x || s.x < Date.now()) return null;
   const u = await store.get('users', s.e);
@@ -93,14 +109,15 @@ async function upsertCustomer(b, consent) {
 async function createBooking(input, source, user) {
   const b = {
     id: store.id('b'), created: now(), source,
-    name: clean(input.name, 80), phone: clean(input.phone, 30), email: clean(input.email, 120).toLowerCase(),
+    name: clean(input.name, 80), phone: clean(input.phone, 30).replace(/[^\d+()\s-]/g, ''), email: clean(input.email, 120).toLowerCase(),
     date: /^\d{4}-\d{2}-\d{2}$/.test(input.date || '') ? input.date : '',
     time: /^\d{2}:\d{2}$/.test(input.time || '') ? input.time : '',
     guests: Math.max(0, Math.min(200, parseInt(input.guests, 10) || 0)),
-    notes: clean(input.notes, 1200), status: input.status && user ? input.status : 'new', marketing: !!input.marketing,
+    notes: clean(input.notes, 1200), status: user && ALLOWED_STATUS.includes(input.status) ? input.status : 'new', marketing: input.marketing === true,
     history: [{ at: now(), by: user ? user.name : 'Website', status: 'new' }]
   };
-  if (!b.name || phoneKey(b.phone).length < 7) fail(400, 'A name and phone number are needed.');
+  if (!b.name || phoneKey(b.phone).length < 7 || phoneKey(b.phone).length > 15) fail(400, 'A name and phone number are needed.');
+  if (b.email && !EMAIL_RE.test(b.email)) fail(400, 'Please check the email address.');
   b.customer = await upsertCustomer(b, b.marketing);
   await store.set('bookings', b.id, b);
   await log(user, 'booking', (user ? 'Added a booking for ' : 'New table request from ') + b.name, { ref: b.id });
@@ -137,10 +154,11 @@ routes.me = async (req, user) => {
 routes.setup = async (req) => {
   const b = await body(req);
   if (Object.keys(await store.all('users')).length) fail(400, 'The first account already exists. Please sign in.');
-  if (!store.LOCAL && (!process.env.ADMIN_SETUP_CODE || b.code !== process.env.ADMIN_SETUP_CODE)) fail(403, 'That setup code is not right.');
+  if ((await store.hit('setup:' + clientIp(req), 3600)) > 10) fail(429, 'Too many tries. Please wait an hour.');
+  if (!store.LOCAL && (!process.env.ADMIN_SETUP_CODE || !same(b.code, process.env.ADMIN_SETUP_CODE))) fail(403, 'That setup code is not right.');
   if (!store.secret()) fail(503, 'SESSION_SECRET is missing.');
   const email = clean(b.email, 120).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || String(b.password || '').length < 8) fail(400, 'Use a real email and a password of at least 8 characters.');
+  if (!EMAIL_RE.test(email) || String(b.password || '').length < MIN_PASSWORD) fail(400, 'Use a real email and a password of at least ' + MIN_PASSWORD + ' characters.');
   const u = Object.assign({ email, name: clean(b.name, 60) || email, role: 'admin', created: now() }, hashPassword(b.password));
   await store.set('users', email, u);
   return { ok: true, _cookie: sessionCookie(u), user: publicUser(u) };
@@ -149,9 +167,11 @@ routes.setup = async (req) => {
 routes.login = async (req) => {
   const b = await body(req);
   const email = clean(b.email, 120).toLowerCase();
-  if ((await store.hit('login:' + email, 900)) > 8) fail(429, 'Too many tries. Please wait 15 minutes.');
+  if ((await store.hit('login-ip:' + clientIp(req), 900)) > 30 || (await store.hit('login:' + email, 900)) > 8) fail(429, 'Too many tries. Please wait 15 minutes.');
   const u = await store.get('users', email);
-  const ok = u && !u.disabled && crypto.timingSafeEqual(Buffer.from(hashPassword(b.password || '', u.salt).hash, 'hex'), Buffer.from(u.hash, 'hex'));
+  // Hash even when the account does not exist, so response time does not reveal which emails have accounts.
+  const h = hashPassword(String(b.password || '').slice(0, 200), u ? u.salt : 'no-such-user').hash;
+  const ok = u && !u.disabled && same(h, u.hash);
   if (!ok) fail(401, 'That email and password do not match.');
   u.last_login = now();
   await store.set('users', email, u);
@@ -161,9 +181,11 @@ routes.logout = async () => ({ ok: true, _cookie: COOKIE + '=; Path=/; HttpOnly;
 
 routes.password = async (req, user) => {
   if (!user) fail(401, 'Please sign in.');
-  const b = await body(req);
-  if (hashPassword(b.current || '', user.salt).hash !== user.hash) fail(400, 'Your current password is not right.');
-  if (String(b.next || '').length < 8) fail(400, 'Use at least 8 characters.');
+  const b = await body(req, 10000);
+  if ((await store.hit('pw:' + user.email, 900)) > 8) fail(429, 'Too many tries. Please wait 15 minutes.');
+  if (!same(hashPassword(String(b.current || '').slice(0, 200), user.salt).hash, user.hash)) fail(400, 'Your current password is not right.');
+  if (String(b.next || '').length < MIN_PASSWORD || String(b.next).length > 200) fail(400, 'Use at least ' + MIN_PASSWORD + ' characters.');
+  if (b.next === b.current) fail(400, 'Choose a new password, not the current one.');
   Object.assign(user, hashPassword(b.next));
   await store.set('users', user.email, user);
   return { ok: true, _cookie: sessionCookie(user) };
@@ -176,10 +198,10 @@ routes.users = async (req, user) => {
   const b = await body(req);
   const email = clean(b.email, 120).toLowerCase();
   if (req.method === 'POST') {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'Please enter a valid email.');
+    if (!EMAIL_RE.test(email)) fail(400, 'Please enter a valid email.');
     if (await store.get('users', email)) fail(400, 'That person already has an account.');
     if (!ROLES[b.role]) fail(400, 'Choose a role.');
-    const temp = crypto.randomBytes(6).toString('base64url');
+    const temp = crypto.randomBytes(9).toString('base64url');
     const u = Object.assign({ email, name: clean(b.name, 60) || email, role: b.role, created: now(), invited_by: user.name }, hashPassword(temp));
     await store.set('users', email, u);
     await log(user, 'team', 'Added ' + u.name + ' as ' + ROLES[b.role].label);
@@ -188,10 +210,10 @@ routes.users = async (req, user) => {
   const u = await store.get('users', email);
   if (!u) fail(404, 'No such person.');
   if (req.method === 'PATCH') {
-    if (b.role && ROLES[b.role]) { if (u.email === user.email && b.role !== 'admin') fail(400, 'You cannot remove your own admin role.'); u.role = b.role; }
-    if (typeof b.disabled === 'boolean') { if (u.email === user.email) fail(400, 'You cannot switch off your own account.'); u.disabled = b.disabled; }
+    if (b.role && ROLES[b.role]) { if (u.email === user.email && b.role !== 'admin') fail(400, 'You cannot remove your own admin role.'); if (u.role !== b.role) await log(user, 'team', 'Changed ' + u.name + ' to ' + ROLES[b.role].label); u.role = b.role; }
+    if (typeof b.disabled === 'boolean') { if (u.email === user.email) fail(400, 'You cannot switch off your own account.'); if (u.disabled !== b.disabled) await log(user, 'team', (b.disabled ? 'Switched off ' : 'Switched on ') + u.name); u.disabled = b.disabled; }
     let temp;
-    if (b.reset) { temp = crypto.randomBytes(6).toString('base64url'); Object.assign(u, hashPassword(temp)); }
+    if (b.reset) { temp = crypto.randomBytes(9).toString('base64url'); Object.assign(u, hashPassword(temp)); }
     await store.set('users', email, u);
     return { user: publicUser(u), password: temp };
   }
@@ -208,12 +230,14 @@ routes.bookings = async (req, user) => {
   if (req.method === 'GET') { need(user, 'dashboard'); return { bookings: Object.values(await store.all('bookings')) }; }
   need(user, 'bookings');
   const b = await body(req);
-  if (req.method === 'POST') return { booking: await createBooking(b, b.source || 'phone', user) };
+  if (req.method === 'POST') return { booking: await createBooking(b, ['phone', 'walk-in', 'whatsapp', 'email', 'website'].includes(b.source) ? b.source : 'phone', user) };
   const cur = await store.get('bookings', b.id);
   if (!cur) fail(404, 'That booking no longer exists.');
   if (req.method === 'PATCH') {
-    for (const k of ['name', 'phone', 'email', 'date', 'time', 'notes', 'staff_note', 'table']) if (k in b) cur[k] = clean(b[k], k === 'notes' || k === 'staff_note' ? 1200 : 120);
-    if ('guests' in b) cur.guests = Math.max(0, parseInt(b.guests, 10) || 0);
+    for (const k of ['name', 'phone', 'email', 'notes', 'staff_note', 'table']) if (k in b) cur[k] = clean(b[k], k === 'notes' || k === 'staff_note' ? 1200 : 120);
+    if ('date' in b) cur.date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : cur.date;
+    if ('time' in b) cur.time = /^\d{2}:\d{2}$/.test(b.time || '') ? b.time : cur.time;
+    if ('guests' in b) cur.guests = Math.max(0, Math.min(200, parseInt(b.guests, 10) || 0));
     if (b.status && b.status !== cur.status) {
       if (!ALLOWED_STATUS.includes(b.status)) fail(400, 'Unknown status.');
       cur.status = b.status;
@@ -288,6 +312,7 @@ routes.page = async (req, user) => {
   if (b.action === 'draft') { await store.set('drafts', 'page:' + p.name, { at: now(), by: user.name, content: b.content }); return { ok: true, at: now() }; }
   if (b.action === 'discard') { await store.del('drafts', 'page:' + p.name); return { ok: true }; }
   if (b.action === 'publish') {
+    if (!b.content || typeof b.content !== 'object' || Array.isArray(b.content)) fail(400, 'Nothing to publish.');
     await files.write(filePath, JSON.stringify(b.content, null, 2) + '\n', 'Update ' + p.label + ' page (' + user.name + ')', user);
     await store.del('drafts', 'page:' + p.name);
     await log(user, 'website', 'Published the ' + p.label + ' page');
@@ -310,7 +335,8 @@ routes.settings = async (req, user) => {
   const which = q.file === 'menus' ? 'menus' : 'site';
   const p = 'content/' + which + '.json';
   if (req.method === 'GET') return { data: await readJsonFile(p, which === 'site' ? cms().b.DEFAULT_SITE : {}) };
-  const b = await body(req);
+  const b = await body(req, 500000);
+  if (!b.data || typeof b.data !== 'object' || Array.isArray(b.data) || !Object.keys(b.data).length) fail(400, 'Nothing to save.');
   await files.write(p, JSON.stringify(b.data, null, 2) + '\n', 'Update ' + (which === 'site' ? 'contact details and hours' : 'menus') + ' (' + user.name + ')', user);
   await log(user, 'website', which === 'site' ? 'Updated contact details and opening hours' : 'Updated the menus');
   return { ok: true, live: files.USE_GITHUB ? 'soon' : 'now' };
@@ -326,11 +352,15 @@ routes.media = async (req, user) => {
   if (req.method === 'POST') {
     const dir = b.dir === 'menus' ? 'assets/menus' : b.dir === 'menu-pages' ? 'assets/img/menus' : 'assets/img';
     const base = path.basename(String(b.name || 'picture')).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'picture';
-    const ext = (/\.([a-z0-9]+)$/i.exec(b.name || '') || [])[1] || 'jpg';
+    const buf0 = Buffer.from(String(b.data || '').replace(/^data:[^,]+,/, ''), 'base64');
+    const kind = sniff(buf0);
+    const okKinds = dir === 'assets/menus' ? ['pdf'] : ['jpg', 'png', 'webp', 'gif'];
+    if (!kind || !okKinds.includes(kind)) fail(400, dir === 'assets/menus' ? 'Please upload a PDF.' : 'Please upload a JPG, PNG, WebP or GIF picture.');
+    const ext = kind;
     const existing = new Set((await files.list(dir)).map(f => f.name));
     let name = base + '.' + ext.toLowerCase(), n = 2;
     while (existing.has(name)) name = base + '-' + (n++) + '.' + ext.toLowerCase();
-    const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]+,/, ''), 'base64');
+    const buf = buf0;
     if (!buf.length) fail(400, 'That file is empty.');
     if (buf.length > 5.5e6) fail(413, 'That file is over 5 MB.');
     await files.write(dir + '/' + name, buf, 'Upload ' + name + ' (' + user.name + ')', user);
@@ -363,7 +393,7 @@ routes.raw = async (req, user) => {
   const buf = await files.read(p, true);
   if (!buf) fail(404, 'Not found');
   const ext = path.extname(p).toLowerCase();
-  return send.file(buf, { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.pdf': 'application/pdf' }[ext] || 'application/octet-stream');
+  return send.file(buf, { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf' }[ext] || 'application/octet-stream');
 };
 
 /* sample data, on this computer only */
@@ -377,6 +407,24 @@ routes.sample = async (req, user) => {
   return { ok: true };
 };
 
+// Requests that change things must come from this site's own pages.
+function sameSite(req) {
+  const origin = req.headers.origin;
+  if (origin) { try { return new URL(origin).host === req.headers.host; } catch (e) { return false; } }
+  const sfs = req.headers['sec-fetch-site'];
+  return !sfs || sfs === 'same-origin' || sfs === 'none';
+}
+// What a file really is, from its first bytes (not its name).
+function sniff(buf) {
+  if (buf.length < 12) return null;
+  if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return 'jpg';
+  if (buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))) return 'png';
+  if (buf.slice(0, 4).toString('latin1') === 'RIFF' && buf.slice(8, 12).toString('latin1') === 'WEBP') return 'webp';
+  if (/^GIF8[79]a/.test(buf.slice(0, 6).toString('latin1'))) return 'gif';
+  if (buf.slice(0, 5).toString('latin1') === '%PDF-') return 'pdf';
+  return null;
+}
+
 send.raw = html => ({ _raw: html });
 send.file = (buf, type) => ({ _file: buf, _type: type });
 
@@ -387,14 +435,13 @@ async function handleAdmin(req, res) {
     if (!fn) return send(res, 404, { error: 'Unknown request.' });
     // Changes only from the admin page itself (no cross-site form posts).
     if (req.method !== 'GET') {
-      const origin = req.headers.origin;
-      if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Blocked.' });
+      if (!sameSite(req)) return send(res, 403, { error: 'Blocked.' });
       if (!/json/.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'Send JSON.' });
     }
     const user = await currentUser(req).catch(() => null);
     const out = await fn(req, user);
     if (out && out._raw) return send(res, 200, out._raw);
-    if (out && out._file) { res.statusCode = 200; res.setHeader('Content-Type', out._type); res.setHeader('Cache-Control', 'private, max-age=300'); return res.end(out._file); }
+    if (out && out._file) { res.statusCode = 200; res.setHeader('Content-Type', out._type); res.setHeader('Cache-Control', 'private, max-age=300'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"); return res.end(out._file); }
     const headers = {};
     if (out && out._cookie) { headers['Set-Cookie'] = out._cookie; delete out._cookie; }
     send(res, 200, out || { ok: true }, headers);
@@ -408,10 +455,14 @@ async function handleAdmin(req, res) {
 async function handleBook(req, res) {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
-    const b = await body(req);
+    if (!sameSite(req)) return send(res, 403, { error: 'Blocked.' });
+    if (!/json/.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'Send JSON.' });
+    const b = await body(req, 20000);
     if (b.company) return send(res, 200, { ok: true }); // the hidden field: a bot filled it in
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-    if ((await store.hit('book:' + ip, 3600)) > 12) return send(res, 429, { error: 'Too many requests. Please call us.' });
+    const ip = clientIp(req);
+    if ((await store.hit('book:' + ip, 3600)) > 8) return send(res, 429, { error: 'Too many requests. Please call us.' });
+    // A ceiling for the whole site, so a flood from many addresses cannot fill the database.
+    if ((await store.hit('book-all:' + new Date().toISOString().slice(0, 10), 86400)) > 400) return send(res, 429, { error: 'We cannot take more requests online today. Please call us.' });
     const booking = await createBooking(b, 'website', null);
     // Let the team know by email when sending is set up.
     const to = process.env.NOTIFY_EMAIL;
@@ -423,7 +474,7 @@ async function handleBook(req, res) {
     send(res, 200, { ok: true });
   } catch (e) {
     if (!e.status) console.error(e);
-    send(res, e.status || 500, { error: e.message });
+    send(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong. Please call us.' });
   }
 }
 
