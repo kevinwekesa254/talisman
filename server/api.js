@@ -329,6 +329,13 @@ routes.pages = async (req, user) => {
   const drafts = await store.all('drafts').catch(() => ({}));
   return { pages: cms().lib.PAGES.map(p => ({ name: p.name, label: p.label, file: p.file, draft: !!drafts['page:' + p.name], draft_at: drafts['page:' + p.name] && drafts['page:' + p.name].at, draft_by: drafts['page:' + p.name] && drafts['page:' + p.name].by })) };
 };
+// A picture replaced while its phone version was left as it was (an old draft, or an
+// admin tab opened before phone pictures could be chosen): phones get the new picture too.
+function followMainPicture(next, live) {
+  if (!next || typeof next !== 'object' || !live || typeof live !== 'object') return;
+  if (typeof next.src === 'string' && 'mobile_src' in next && next.src !== live.src && next.mobile_src === live.mobile_src) next.mobile_src = next.src;
+  Object.keys(next).forEach(k => followMainPicture(next[k], live[k]));
+}
 routes.page = async (req, user) => {
   need(user, 'website');
   const q = query(req);
@@ -344,6 +351,7 @@ routes.page = async (req, user) => {
   if (b.action === 'discard') { await store.del('drafts', 'page:' + p.name); return { ok: true }; }
   if (b.action === 'publish') {
     if (!b.content || typeof b.content !== 'object' || Array.isArray(b.content)) fail(400, 'Nothing to publish.');
+    followMainPicture(b.content, await readJsonFile(filePath, {}));
     await files.write(filePath, JSON.stringify(b.content, null, 2) + '\n', 'Update ' + p.label + ' page (' + user.name + ')', user);
     await store.del('drafts', 'page:' + p.name);
     await log(user, 'website', 'Published the ' + p.label + ' page');
