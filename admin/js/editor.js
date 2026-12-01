@@ -68,7 +68,7 @@ function FieldFor({ f, path, content, change, focusPath, listChange }) {
   const v = getPath(content, path);
   const focus = focusPath === path;
   const set = (val, kind) => change(path, val, kind);
-  if (f.type === 'image') return html`<${ImageField} label=${f.label} value=${v} focus=${focus} onChange=${val => set(val, 'image')} />`;
+  if (f.type === 'image') return html`<${ImageField} label=${f.label} value=${v} mobile=${f.mobile} focus=${focus} onChange=${val => set(val, 'image')} />`;
   if (f.type === 'link') return html`<${LinkField} label=${f.label} value=${v} focus=${focus} onChange=${val => set(val, 'link')} />`;
   if (f.type === 'select') return html`<${SelectField} label=${f.label} value=${v} options=${f.options} onChange=${val => set(val, 'render')} />`;
   if (f.type === 'rich') return html`<${TextField} label=${f.label} value=${v} multi rich focus=${focus} onChange=${val => set(val, 'render')} />`;
@@ -247,7 +247,7 @@ export function Editor({ name }) {
     else if (kind === 'image') {
       // Swapping between a picture and a video changes the element, so redraw.
       const vid = isVideo(value && value.src) || isVideo(before && before.src);
-      if (value.src && !vid) post({ type: 'set', path, src: imgUrl(value.src), alt: value.alt || '' }); else scheduleRender(c);
+      if (value.src && !vid) post({ type: 'set', path, src: imgUrl(value.src), mobile: value.mobile_src ? imgUrl(value.mobile_src) : '', alt: value.alt || '' }); else scheduleRender(c);
     }
     else if (kind === 'render') scheduleRender(c);
   }

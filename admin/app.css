@@ -339,6 +339,7 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 
 .dropzone { border: 1.5px dashed var(--line-2); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); cursor: pointer; transition: border-color .15s, background .15s; }
 .dropzone:hover, .dropzone.is-over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .imgfield { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line-2); border-radius: 12px; padding: 8px; background: var(--panel); }
+.imgfield--phone { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line, rgba(0,0,0,.12)); }
 .imgfield img, .imgfield video, .imgfield .ph-box { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--sunken); flex: none; display: grid; place-items: center; color: var(--faint); }
 .imgfield .name { font-size: 12.5px; color: var(--muted); }
 

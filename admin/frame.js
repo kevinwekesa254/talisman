@@ -128,7 +128,7 @@
     if (m.type === 'set') {
       document.querySelectorAll('[data-cms-path="' + CSS.escape(m.path) + '"]').forEach(function (el) {
         if (el.tagName === 'IMG') {
-          if (m.src) { el.src = m.src; el.removeAttribute('srcset'); var s = el.parentElement && el.parentElement.tagName === 'PICTURE' && el.parentElement.querySelector('source'); if (s) s.srcset = m.src; }
+          if (m.src) { el.src = m.src; el.removeAttribute('srcset'); var s = el.parentElement && el.parentElement.tagName === 'PICTURE' && el.parentElement.querySelector('source'); if (s) s.srcset = m.mobile || m.src; }
           if (m.alt != null) el.alt = m.alt;
         } else {
           if (m.html != null) el.innerHTML = m.html;

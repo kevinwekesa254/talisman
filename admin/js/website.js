@@ -57,20 +57,30 @@ export function MediaPicker({ onPick, onClose, dir }) {
       <${Thumb} src=${fileSrc(f)} />${f.video && html`<i class="mediaitem__play"><${I} n="play" /></i>`}<span>${f.name}</span></button>`)}</div>`}
   </${Modal}>`;
 }
-export function ImageField({ label, value, onChange, noAlt, dir, focus, hint }) {
-  const [open, setOpen] = useState(false);
+export function ImageField({ label, value, onChange, noAlt, dir, focus, hint, mobile }) {
+  const [open, setOpen] = useState(false); // false | 'main' | 'phone'
   const v = value || {};
   const vid = isVideo(v.src);
+  const phone = v.mobile_src || v.src;
+  const name = s => decodeURIComponent(String(s || '').split('?')[0].split('/').pop());
   return html`<div class=${'field' + (focus ? ' is-focus' : '')}><label>${label}</label>
     <div class="imgfield">${v.src ? html`<${Thumb} src=${v.src} />` : html`<span class="ph-box"><${I} n="image" /></span>`}
       <div class="grow"><div class="name ellipsis">${v.src ? (vid ? 'Video: ' : '') + decodeURIComponent(v.src.split('?')[0].split('/').pop()) : 'No picture'}</div>
-        <div class="row" style="margin-top:6px;gap:6px"><button class="btn btn--xs" onClick=${() => setOpen(true)}><${I} n="swap" />${v.src ? 'Replace' : 'Choose'}</button>
+        <div class="row" style="margin-top:6px;gap:6px"><button class="btn btn--xs" onClick=${() => setOpen('main')}><${I} n="swap" />${v.src ? 'Replace' : 'Choose'}</button>
         ${v.src && noAlt && html`<button class="btn btn--xs btn--ghost" onClick=${() => onChange(Object.assign({}, v, { src: '' }))}>Remove</button>`}</div></div></div>
+    ${mobile && v.src && !vid && html`<div class="imgfield imgfield--phone"><${Thumb} src=${phone} />
+      <div class="grow"><div class="small muted"><${I} n="device-mobile" /> On phones${v.mobile_src && v.mobile_src !== v.src ? '' : ': the same picture'}</div>
+        ${v.mobile_src && v.mobile_src !== v.src && html`<div class="name ellipsis">${name(v.mobile_src)}</div>`}
+        <div class="row" style="margin-top:6px;gap:6px"><button class="btn btn--xs" onClick=${() => setOpen('phone')}><${I} n="swap" />Choose a phone picture</button>
+        ${v.mobile_src && v.mobile_src !== v.src && html`<button class="btn btn--xs btn--ghost" onClick=${() => onChange(Object.assign({}, v, { mobile_src: v.src }))}>Use the same</button>`}</div></div></div>`}
     ${!noAlt && html`<input class="input" placeholder=${vid ? 'Describe the video in a few words' : 'Describe the picture in a few words'} value=${v.alt || ''} onInput=${e => onChange(Object.assign({}, v, { alt: e.target.value }))} />
       <p class="hint">${vid ? 'Plays on its own without sound, on a loop. Visitors can unmute, pause or go full screen.' : hint || 'The description helps Google and people using screen readers.'}</p>`}
-    ${open && html`<${MediaPicker} dir=${noAlt ? 'pictures' : dir} onClose=${() => setOpen(false)} onPick=${async src => {
+    ${open && html`<${MediaPicker} dir=${noAlt || open === 'phone' ? 'pictures' : dir} onClose=${() => setOpen(false)} onPick=${async src => {
+      const which = open;
       setOpen(false);
+      if (which === 'phone') return onChange(Object.assign({}, v, { mobile_src: src }));
       const next = Object.assign({}, v, { src }); delete next.width; delete next.height;
+      if (mobile) next.mobile_src = src; // phones get the new picture too, unless one is chosen for them
       if (isVideo(src)) Object.assign(next, await videoSize(src));
       onChange(next);
     }} />`}

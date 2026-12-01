@@ -214,6 +214,10 @@ function applyImage($, el, v, o) {
     const mob = o.edit ? (safeUrl(v.mobile_src) || src) : versioned(safeUrl(v.mobile_src) || src);
     $source.attr('srcset', mob);
     swapPreload($, oldMob, mob);
+    if (!o.edit && $source.attr('width')) { // its shape, so phones do not reflow when it loads
+      const dm = imageSize(safeUrl(v.mobile_src) || src);
+      if (dm) $source.attr('width', dm.width).attr('height', dm.height);
+    }
   }
 }
 function applyField($, el, type, v, o, pathName) {
