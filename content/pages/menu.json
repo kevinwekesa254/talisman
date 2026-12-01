@@ -9,22 +9,22 @@
     "page_heading": "Our menus",
     "text": "Our chef cooks specials every day from what the farm sends up. Come in and ask what’s on today.",
     "main_menu_image": {
-      "src": "/assets/img/menu-fish-herb.jpg",
+      "src": "/assets/img/whatsapp-image-2026-11-30-at-12-08-22.jpg",
       "alt": "Fish on a creamy sauce with herb oil"
     },
     "main_menu_title": "Main Menu",
     "main_menu_text": "Lunch and dinner, from the farm and the fire.",
     "main_menu_button_label": "See the menu",
     "breakfast_image": {
-      "src": "/assets/img/menu-brunch-toast.jpg",
-      "alt": "Avocado toast at breakfast"
+      "src": "/assets/img/fresh-organic-home-grown-many-of-talisman-s-ingredients-are-.jpg",
+      "alt": "Eggs Benedict with crispy bacon, pancakes and coffee laid out for breakfast at Talisman"
     },
     "breakfast_title": "Breakfast",
-    "breakfast_text": "Eggs, sourdough and strong coffee, weekends from nine.",
+    "breakfast_text": "Eggs and strong coffee, weekends from nine.",
     "breakfast_button_label": "See the menu",
     "afternoon_tea_image": {
-      "src": "/assets/img/menu-creme-brulee.jpg",
-      "alt": "Crème brûlée with fresh berries"
+      "src": "/assets/img/afternoon-tea-dec.jpg",
+      "alt": "A tiered stand of tartlets, crème brûlée and meringues for afternoon tea at Talisman"
     },
     "afternoon_tea_title": "Afternoon Tea",
     "afternoon_tea_text": "Scones, cake and a pot for the table.",
@@ -32,7 +32,7 @@
   },
   "farmers": {
     "image": {
-      "src": "/assets/img/food-peppers.jpg",
+      "src": "/assets/video/shamba.mp4",
       "alt": "A heap of fresh peppers for the Talisman kitchen"
     },
     "small_label": "Ingredients & Farmers",
@@ -50,12 +50,26 @@
   },
   "afternoon-tea": {
     "image": {
-      "src": "/assets/img/fireside-drink.jpg",
-      "alt": "A hot chocolate and a biscuit on a wooden table by the fire"
+      "src": "/assets/img/afternoon-tea-table.jpg",
+      "alt": "Afternoon tea in the garden: a three-tier stand of cakes, scones and sandwiches with a pot of tea and jams"
     },
     "small_label": "Afternoon Tea",
     "heading": "Three o’clock,\n*in the green.*",
     "text": "Sandwiches, warm scones and cakes, served from three until half past five.",
     "button_label": "See the menu"
-  }
+  },
+  "layout": [
+    {
+      "key": "food"
+    },
+    {
+      "key": "farmers"
+    },
+    {
+      "key": "preparation"
+    },
+    {
+      "key": "afternoon-tea"
+    }
+  ]
 }

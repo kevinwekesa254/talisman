@@ -68,13 +68,19 @@
     "small_label": "Sharly Cameron · Co-founder"
   },
   "now": {
+    "image": {
+      "src": "/assets/img/story-founders.jpg",
+      "alt": "The founders of The Talisman"
+    },
     "heading": "Where we\n*are now.*",
-    "an_iconic_location_title": "An iconic location",
-    "an_iconic_location_text": "Still on Ngong Road, in the same house, with the fireplace and painted wall intact.",
-    "eclectic_cuisine_title": "Eclectic cuisine",
-    "eclectic_cuisine_text": "Food from our own farm and from kitchens around the world, with chef’s specials daily.",
-    "art_and_music_title": "Art & music",
-    "art_and_music_text": "Local artists on the walls and live music by the fire, all through the year.",
+    "award_1_title": "World Culinary Awards",
+    "award_1_text": "Nominated for Kenya’s Best Restaurant in 2020, and again in 2021.",
+    "award_2_title": "World’s 50 Best Discovery",
+    "award_2_text": "Listed in the global dining guide’s picks for Nairobi.",
+    "award_3_title": "Condé Nast Traveller",
+    "award_3_text": "Named among Nairobi’s top restaurants by Condé Nast Traveller Middle East, for the garden, the seasonal menu and the wine list.",
+    "award_4_title": "Taste Awards",
+    "award_4_text": "Recognised at Kenya’s local hospitality awards, and a Karen favourite since 2003.",
     "button_1": {
       "label": "Plan your visit",
       "href": "index.html#visit"

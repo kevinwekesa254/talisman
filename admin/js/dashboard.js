@@ -101,7 +101,7 @@ function PartySizes({ stats }) {
   </div>`;
 }
 
-const ACT = { booking: ['user-circle', '', 'New request', 'pill--accent'], website: ['globe', 'green', 'Website', 'pill--green'], team: ['user-gear', 'grey', 'Team', ''], customer: ['user-minus', 'red', 'Customer', 'pill--red'], media: ['image', 'grey', 'Pictures', ''] };
+const ACT = { booking: ['user-circle', '', 'New request', 'pill--accent'], website: ['globe', 'green', 'Website', 'pill--green'], team: ['user-gear', 'grey', 'Team', ''], customer: ['user-minus', 'red', 'Customer', 'pill--red'], media: ['image', 'grey', 'Media', ''] };
 function Activity() {
   const [items, setItems] = useState(null);
   useEffect(() => { api('activity').then(d => setItems(d.activity)).catch(() => setItems([])); }, []);

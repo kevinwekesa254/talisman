@@ -23,14 +23,14 @@
         "Saturday"
       ],
       "opens": "09:00",
-      "closes": "21:00"
+      "closes": "22:00"
     },
     {
       "label": "Sunday",
       "days": [
         "Sunday"
       ],
-      "opens": "09:30",
+      "opens": "09:00",
       "closes": "21:00"
     }
   ],

@@ -7,9 +7,9 @@
   },
   "top": {
     "hero_image": {
-      "src": "/assets/img/home-hero-gazebos.jpg",
-      "alt": "Thatched gazebos in the Talisman garden by day",
-      "mobile_src": "/assets/img/home-hero-gazebos-m.jpg"
+      "src": "/assets/img/lamp-interior.jpg",
+      "alt": "A table set beneath the stained-glass windows, with red cushions and kilim pillows on the banquette, at Talisman",
+      "mobile_src": "/assets/img/home-hero-couch-m.jpg"
     },
     "small_label": "Ngong Road · Karen · Nairobi",
     "established_line": "Est. 2003",
@@ -17,7 +17,7 @@
   },
   "about": {
     "image": {
-      "src": "/assets/img/story-guest-cocktail.jpg",
+      "src": "/assets/img/whatsapp-image-2026-11-30-at-12-08-15.jpg",
       "alt": "A guest laughing over cocktails at Talisman"
     },
     "small_label": "Our Story",
@@ -40,18 +40,18 @@
       "alt": "Fish on a golden purée, served with a glass of white wine"
     },
     "image_2": {
-      "src": "/assets/img/cuisine-sashimi.jpg",
+      "src": "/assets/img/dawa-martini.jpg",
       "alt": "Tuna sashimi with pickled ginger and wasabi"
     },
     "image_3": {
-      "src": "/assets/img/cuisine-bowl-window.jpg",
+      "src": "/assets/img/chili.jpg",
       "alt": "A leafy bowl in the window light"
     }
   },
   "evenings": {
     "background_image": {
-      "src": "/assets/img/evening-lamplight.jpg",
-      "alt": "Friends dining by lamplight in the Talisman garden"
+      "src": "/assets/img/evening-table.jpg",
+      "alt": "A table laid for dinner under warm lamplight at Talisman"
     },
     "heading": "Evening falls,\n*and the lanterns take over.*"
   },
@@ -63,5 +63,22 @@
     },
     "button_label": "Share location",
     "title": "Send us a message"
-  }
+  },
+  "layout": [
+    {
+      "key": "top"
+    },
+    {
+      "key": "about"
+    },
+    {
+      "key": "food"
+    },
+    {
+      "key": "evenings"
+    },
+    {
+      "key": "visit"
+    }
+  ]
 }

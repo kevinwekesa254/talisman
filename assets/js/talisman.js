@@ -333,20 +333,57 @@
     var closeBtn = $('[data-menu-close]', viewer);
     if (!pages || !tabs.length) return;
 
-    /* Menus are shown as page images, not an embedded PDF: no toolbar, no
-       inner scrolling, and it works on phones that refuse inline PDFs.
-       Each page links to the PDF for anyone who wants to zoom in. */
+    /* Menus open as the PDF itself, drawn page by page by the menu reader
+       (assets/js/menu-reader.mjs) with zoom and search, so it behaves the same
+       on phones that refuse inline PDFs. If the reader cannot load, the menu
+       falls back to page pictures (when there are any) or a link to the PDF. */
+    var reader = null, shownTab = null, ticket = 0;
+    function loadReader() { return reader || (reader = import('/assets/js/menu-reader.mjs?v=20261201m')); }
+    function closeReader() { if (reader) reader.then(function (m) { m.close(); }, function () {}); }
+
     function select(tab) {
       tabs.forEach(function (t) {
         var on = t === tab;
         t.setAttribute('aria-selected', on ? 'true' : 'false');
         t.tabIndex = on ? 0 : -1;
       });
+      if (stage) stage.setAttribute('aria-labelledby', tab.id);
+      if (!viewer.hidden) show(tab); // drawn on open otherwise: it needs its size
+    }
+    function show(tab) {
+      if (shownTab === tab) return;
+      shownTab = tab;
+      var mine = ++ticket;
+      var pdf = tab.dataset.pdf;
+      if (pdf && 'IntersectionObserver' in window && 'ResizeObserver' in window) {
+        pages.hidden = true;
+        loadReader().then(function (m) {
+          if (mine !== ticket) return;
+          return m.show(stage, new URL(pdf, location.href).pathname, tab.dataset.title || 'Talisman menu');
+        }).catch(function () {
+          if (mine !== ticket) return;
+          reader = null;
+          pictures(tab);
+        });
+        return;
+      }
+      pictures(tab);
+    }
+    function pictures(tab) {
+      closeReader();
+      pages.hidden = false;
       var src = tab.dataset.pdf;
       var title = tab.dataset.title || 'Talisman menu';
       var list = (tab.dataset.pages || '').split(',').filter(Boolean);
       pages.innerHTML = '';
       pages.setAttribute('data-count', list.length);
+      if (!list.length && src) {
+        var link = document.createElement('a');
+        link.className = 'btn btn--primary viewer__open';
+        link.href = src; link.target = '_blank'; link.rel = 'noopener';
+        link.textContent = 'Open the ' + title.toLowerCase();
+        pages.appendChild(link);
+      }
       list.forEach(function (url, i) {
         var a = document.createElement('a');
         a.className = 'viewer__page';
@@ -358,7 +395,6 @@
         pages.appendChild(a);
       });
       pages.scrollLeft = 0;
-      if (stage) stage.setAttribute('aria-labelledby', tab.id);
     }
 
     tabs.forEach(function (tab) {
@@ -385,7 +421,7 @@
       viewer.hidden = false;
       document.body.classList.add('is-locked');   // page must not scroll behind the dialog
       openBtns.forEach(function (b) { b.setAttribute('aria-expanded', 'true'); });
-      if (!$('.viewer__tab[aria-selected="true"]', viewer)) select(tabs[0]);
+      show($('.viewer__tab[aria-selected="true"]', viewer) || tabs[0]);
       window.setTimeout(function () {
         var sel = $('.viewer__tab[aria-selected="true"]', viewer) || tabs[0];
         sel.focus({ preventScroll: true });
@@ -395,6 +431,7 @@
       if (viewer.hidden) return;
       viewer.hidden = true;
       document.body.classList.remove('is-locked');
+      closeReader(); shownTab = null; ticket++;
       openBtns.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
@@ -404,7 +441,7 @@
     if (backdrop) backdrop.addEventListener('click', close);
     viewer.addEventListener('keydown', function (e) {
       if (e.key !== 'Tab') return;
-      var f = $$('button, a[href]', viewer).filter(function (n) { return n.offsetParent !== null; });
+      var f = $$('button:not([disabled]), a[href], input', viewer).filter(function (n) { return n.offsetParent !== null; });
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -645,6 +682,31 @@
         '<a href="' + directions + '" target="_blank" rel="noopener">Get directions</a>',
         { className: 'map__popup', offset: [0, -6] });
     el.classList.add('is-ready');
+  })();
+
+  /* ---- 10b. Videos: play silently while on screen ---------------------------
+     Videos autoplay muted with controls. Off screen they pause, to save data
+     and battery. A video the guest paused or unmuted is left as they set it.
+     With reduced motion asked for, nothing starts on its own. */
+  (function () {
+    var vids = $$('video[autoplay]');
+    if (!vids.length) return;
+    vids.forEach(function (v) {
+      v.muted = true; // some browsers only honour the property, not the attribute
+      v.addEventListener('pause', function () { if (!v.__auto) v.__user = true; v.__auto = false; });
+      v.addEventListener('volumechange', function () { if (!v.muted) v.__user = true; });
+    });
+    if (reduced) { vids.forEach(function (v) { v.removeAttribute('autoplay'); v.__auto = true; v.pause(); }); return; }
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var v = e.target;
+        if (v.__user) return;
+        if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else if (!v.paused) { v.__auto = true; v.pause(); }
+      });
+    }, { threshold: 0.15 });
+    vids.forEach(function (v) { io.observe(v); });
   })();
 
   /* ---- 11. Footer year ---------------------------------------------------- */

@@ -166,7 +166,32 @@ function versioned(src) {
 function swapPreload($, from, to) {
   $('link[rel="preload"][as="image"]').each((i, l) => { if ($(l).attr('href') === from) $(l).attr('href', to); });
 }
+// A picture field can hold a video instead: it plays on its own, silently and
+// on a loop, with the player controls showing so guests can unmute or pause.
+const isVideo = s => /\.(mp4|webm|mov)(\?|#|$)/i.test(String(s || ''));
+const VIDEO_KEEP = /^(class|style|id|data-[a-z-]+)$/;
+function applyVideo($, el, v, o) {
+  const $el = $(el);
+  const src = safeUrl(v.src);
+  const $video = $('<video autoplay muted loop playsinline controls preload="metadata"></video>');
+  for (const [k, val] of Object.entries(el.attribs || {})) if (VIDEO_KEEP.test(k)) $video.attr(k, val);
+  $video.attr('src', o.edit ? src : versioned(src));
+  $video.attr('aria-label', v.alt || 'Video');
+  // Its shape: measured when it was chosen in the admin, else the picture it replaces.
+  const w = Math.round(+v.width) || +$el.attr('width'), h = Math.round(+v.height) || +$el.attr('height');
+  if (w > 0 && h > 0) {
+    $video.attr('width', w).attr('height', h);
+    $video.attr('style', (($video.attr('style') || '') + ';aspect-ratio:' + w + '/' + h).replace(/^;/, ''));
+    const fig = $el.closest('figure'), st = fig.attr('style') || '';
+    if (v.width && /--r:/.test(st)) fig.attr('style', st.replace(/--r:\s*[\d.]+/, '--r:' + (w / h).toFixed(4)));
+  }
+  const $pic = $el.parent('picture');
+  const oldSrcs = [$el.attr('src')].concat($pic.length ? $pic.find('source[srcset]').map((i, s) => $(s).attr('srcset')).get() : []);
+  $('link[rel="preload"][as="image"]').each((i, l) => { if (oldSrcs.includes($(l).attr('href'))) $(l).remove(); });
+  ($pic.length ? $pic : $el).replaceWith($video);
+}
 function applyImage($, el, v, o) {
+  if (v && isVideo(v.src) && safeUrl(v.src) !== '#') return applyVideo($, el, v, o);
   const $el = $(el);
   const old = $el.attr('src');
   const src = safeUrl(v.src) || old;

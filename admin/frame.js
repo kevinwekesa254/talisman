@@ -11,7 +11,7 @@
     '[data-reveal]{opacity:1!important;transform:none!important;transition:none!important}',
     'html{scroll-behavior:auto!important}',
     '[data-cms-path]{cursor:text}',
-    'img[data-cms-path],.blk__ph{cursor:pointer}',
+    'img[data-cms-path],video[data-cms-path],.blk__ph{cursor:pointer}',
     '[data-cms-hidden]{position:relative;opacity:.38;filter:grayscale(.8)}',
     '[data-cms-hidden]::after{content:"Hidden on the site";position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:50;background:#1B1614;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:8px 12px;border-radius:999px}',
     '.tx-box{position:absolute;pointer-events:none;z-index:2147483000;border-radius:2px}',

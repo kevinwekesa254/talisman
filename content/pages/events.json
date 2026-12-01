@@ -27,14 +27,14 @@
       },
       {
         "image": {
-          "src": "/assets/img/art-bird-elephant.jpg",
-          "alt": "Bird and elephant canvases hung along the red dining room wall"
+          "src": "/assets/img/art-zebras-canvas.jpg",
+          "alt": "A local artist adding fine strokes to a painting of two zebras"
         }
       },
       {
         "image": {
-          "src": "/assets/img/art-easels-garden.jpg",
-          "alt": "Paintings shown on easels beside a table in the Talisman garden"
+          "src": "/assets/img/art-brass-alcove.jpg",
+          "alt": "A brass bowl lit in a carved green alcove inside Talisman"
         }
       },
       {
@@ -62,8 +62,8 @@
     "heading": "The band starts\n*when the plates clear.*",
     "intro": "Jazz and soul by the fireplace. No stage, no tickets. Once the tables clear, the DJs take over.",
     "image_1": {
-      "src": "/assets/img/music-guitarist-lamps.jpg",
-      "alt": "A guitarist singing under the warm lamps at Talisman"
+      "src": "/assets/img/live-jazz-1.jpg",
+      "alt": "A singer performing with the band on a live night at Talisman"
     },
     "image_2": {
       "src": "/assets/img/band-lion.jpg",
@@ -72,8 +72,8 @@
   },
   "nights": {
     "image_1": {
-      "src": "/assets/img/guitarist-stage.jpg",
-      "alt": "The guitarist playing beneath the wall art at Talisman"
+      "src": "/assets/img/singer-live.jpg",
+      "alt": "A singer performing under the lamps at Talisman"
     },
     "image_2": {
       "src": "/assets/img/nights-singers-lights.jpg",

@@ -1,7 +1,7 @@
 /* The page editor. The page is shown on the right; click anything on it to
    edit it on the left. Sections can be added from templates, moved, hidden
    and removed. Changes are kept as a draft until you publish. */
-import { html, useState, useEffect, useRef, useMemo, api, useApp, load, toast, I, Field, Skeleton, ago, confirmBox, go, imgUrl, fresh } from './core.js';
+import { html, useState, useEffect, useRef, useMemo, api, useApp, load, toast, I, Field, Skeleton, ago, confirmBox, go, imgUrl, fresh, isVideo, Thumb } from './core.js';
 import { ImageField } from './website.js';
 
 const S = window.TalismanSections;
@@ -85,7 +85,7 @@ function ListField({ f, path, content, change, focusPath, listChange }) {
   const thumb = r => { const im = f.fields.find(x => x.type === 'image'); return im && r[im.key] && r[im.key].src; };
   return html`<div class="group"><div class="group__head"><${I} n="list-dashes" />${f.label}<span class="grow"></span><span class="muted small">${rows.length}</span></div><div class="group__body">
     ${rows.map((r, i) => html`<div class="listitem">
-      <div class="listitem__head" onClick=${() => setOpen(open === i ? -1 : i)}>${thumb(r) ? html`<img src=${imgUrl(thumb(r))} alt="" />` : html`<${I} n="dots-six-vertical" cls="faint" />`}
+      <div class="listitem__head" onClick=${() => setOpen(open === i ? -1 : i)}>${thumb(r) ? html`<${Thumb} src=${thumb(r)} />` : html`<${I} n="dots-six-vertical" cls="faint" />`}
         <span class="grow ellipsis">${title(r, i)}</span>
         <button class="btn btn--xs btn--ghost btn--icon" aria-label="Move up" disabled=${i === 0} onClick=${e => { e.stopPropagation(); listChange(path, 'up', i); }}><${I} n="arrow-up" /></button>
         <button class="btn btn--xs btn--ghost btn--icon" aria-label="Move down" disabled=${i === rows.length - 1} onClick=${e => { e.stopPropagation(); listChange(path, 'down', i); }}><${I} n="arrow-down" /></button>
@@ -238,12 +238,17 @@ export function Editor({ name }) {
     snapshot(path);
     const c = clone(contentRef.current);
     const l = locate(c, path, true);
+    const before = l.obj[l.key];
     l.obj[l.key] = value;
     setContent(c); setStatus(st => Object.assign({}, st, { dirty: true }));
     if (kind === 'text') post({ type: 'set', path, html: S.inline(value) });
     else if (kind === 'label') post({ type: 'set', path, html: esc(value) });
     else if (kind === 'link') post({ type: 'set', path, html: S.inline(value.label), href: value.href });
-    else if (kind === 'image') { if (value.src) post({ type: 'set', path, src: imgUrl(value.src), alt: value.alt || '' }); else scheduleRender(c); }
+    else if (kind === 'image') {
+      // Swapping between a picture and a video changes the element, so redraw.
+      const vid = isVideo(value && value.src) || isVideo(before && before.src);
+      if (value.src && !vid) post({ type: 'set', path, src: imgUrl(value.src), alt: value.alt || '' }); else scheduleRender(c);
+    }
     else if (kind === 'render') scheduleRender(c);
   }
   function listChange(path, act, i) {

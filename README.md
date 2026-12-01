@@ -212,3 +212,12 @@ What protects the site and the admin, and what to keep in mind when changing thi
 - **Headers** (vercel.json): a Content Security Policy that only allows this site, Google Fonts, cdnjs (Leaflet, with an integrity check) and OpenStreetMap map tiles; HSTS; no framing of the admin; nosniff; a strict referrer policy; camera, microphone and location switched off.
 - **Inline scripts.** The policy lists the fingerprint of the one inline script on each page. If you change it, `npm run build` stops and prints the new fingerprint to put in both Content-Security-Policy headers in vercel.json.
 - **Secrets** live only in Vercel's environment variables (SESSION_SECRET, KV_REST_API_*, GITHUB_TOKEN, ADMIN_SETUP_CODE). Nothing secret is in the repository. `npm run dev` uses the same headers as the live site.
+
+## Videos
+
+Any picture on a page can be swapped for a video in the admin (Pictures & videos, or Replace on a picture in the page editor). On the site it plays on its own, muted and looping, with the player controls showing; it pauses when scrolled off screen, stays paused once a visitor pauses it, and does not start on its own for visitors who ask for reduced motion.
+
+- Live site: videos go straight from the browser to the project's Blob store (Vercel → Storage), which sets `BLOB_READ_WRITE_TOKEN`. The server only hands out a 30-minute upload pass (`?a=videotoken`) for one MP4, WebM or MOV file of up to 200 MB. Without the store, video uploads on the live admin say they are not switched on yet.
+- On this computer (no store): videos are saved in `assets/video/` and go live with the next push.
+- The video's width and height are measured when it is chosen, so it keeps its shape on the page.
+- MP4 (H.264) plays in every browser. iPhone `.mov` files recorded in HEVC may not play on Windows or Android.

@@ -10,6 +10,27 @@ const store = require('./store');
 const files = require('./files');
 const messages = require('./messages');
 
+/* Videos are kept in a separate video store (the Storage tab on Vercel, which
+   sets BLOB_READ_WRITE_TOKEN): they are too big for the site's own files.
+   The admin sends them there straight from the browser with a short-lived
+   pass from routes.videotoken. On this computer, without the store, they are
+   saved in assets/video/. */
+const VIDEO_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
+const VIDEO_MAX = 200 * 1024 * 1024;
+const VIDEO_TYPES = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+const VIDEO_URL = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/videos\/[a-z0-9._-]+\.(mp4|webm|mov)$/i;
+const blob = () => require('@vercel/blob');
+const slugName = n => path.basename(String(n || '')).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+async function listVideos() {
+  try {
+    if (VIDEO_TOKEN) {
+      const r = await blob().list({ prefix: 'videos/', limit: 1000, token: VIDEO_TOKEN });
+      return r.blobs.map(b => ({ name: b.pathname.replace(/^videos\//, ''), path: b.url, size: b.size, modified: new Date(b.uploadedAt).getTime(), video: true }));
+    }
+    return (await files.list('assets/video')).filter(f => /\.(mp4|webm|mov)$/i.test(f.name)).map(f => Object.assign(f, { video: true }));
+  } catch (e) { return []; }
+}
+
 /* ------------------------------------------------------------ plumbing */
 function send(res, code, data, headers) {
   res.statusCode = code;
@@ -147,7 +168,7 @@ routes.me = async (req, user) => {
   const users = await store.all('users').catch(() => ({}));
   return {
     user: publicUser(user), roles: Object.fromEntries(Object.entries(ROLES).map(([k, v]) => [k, v.label])),
-    setup: { needsOwner: !Object.keys(users).length, local: store.LOCAL, database: store.READY, database_live: store.REMOTE, files: files.READY, files_live: files.USE_GITHUB, secret: !!store.secret(), code: !!process.env.ADMIN_SETUP_CODE }
+    setup: { needsOwner: !Object.keys(users).length, local: store.LOCAL, database: store.READY, database_live: store.REMOTE, files: files.READY, files_live: files.USE_GITHUB, videos: !!VIDEO_TOKEN || (store.LOCAL && !files.USE_GITHUB), secret: !!store.secret(), code: !!process.env.ADMIN_SETUP_CODE }
   };
 };
 
@@ -346,9 +367,25 @@ routes.media = async (req, user) => {
   const q = query(req);
   if (req.method === 'GET') {
     const dir = q.dir === 'menus' ? 'assets/menus' : q.dir === 'menu-pages' ? 'assets/img/menus' : 'assets/img';
-    return { files: (await files.list(dir)).filter(f => /\.(jpe?g|png|webp|gif|svg|pdf)$/i.test(f.name)) };
+    const out = (await files.list(dir)).filter(f => /\.(jpe?g|png|webp|gif|pdf)$/i.test(f.name));
+    if (!q.dir) out.push(...await listVideos());
+    return { files: out };
   }
-  const b = await body(req);
+  const b = await body(req, store.LOCAL ? VIDEO_MAX * 1.4 : undefined);
+  if (req.method === 'POST' && b.dir === 'video') { // on this computer only; the live site uses the video store
+    if (!store.LOCAL || files.USE_GITHUB) fail(400, 'Videos go to the video store.');
+    const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]+,/, ''), 'base64');
+    const kind = sniff(buf);
+    if (!['mp4', 'mov', 'webm'].includes(kind)) fail(400, 'Please upload an MP4 or WebM video.');
+    if (buf.length > VIDEO_MAX) fail(413, 'That video is over 200 MB.');
+    const existing = new Set((await files.list('assets/video')).map(f => f.name));
+    const base = slugName(b.name) || 'video';
+    let name = base + '.' + kind, n = 2;
+    while (existing.has(name)) name = base + '-' + (n++) + '.' + kind;
+    await files.write('assets/video/' + name, buf, 'Upload ' + name + ' (' + user.name + ')', user);
+    await log(user, 'media', 'Uploaded video ' + name);
+    return { file: { name, path: '/assets/video/' + name, size: buf.length, video: true } };
+  }
   if (req.method === 'POST') {
     const dir = b.dir === 'menus' ? 'assets/menus' : b.dir === 'menu-pages' ? 'assets/img/menus' : 'assets/img';
     const base = path.basename(String(b.name || 'picture')).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'picture';
@@ -368,8 +405,9 @@ routes.media = async (req, user) => {
     return { file: { name, path: '/' + dir + '/' + name, size: buf.length } };
   }
   if (req.method === 'DELETE') {
-    const p = String(b.path || '').replace(/^\//, '');
-    files.check(p);
+    const isBlob = VIDEO_URL.test(String(b.path || ''));
+    const p = isBlob ? String(b.path) : String(b.path || '').replace(/^\//, '');
+    if (!isBlob) files.check(p);
     // Refuse if a page or setting still uses it.
     const { lib } = cms();
     const used = [];
@@ -380,11 +418,36 @@ routes.media = async (req, user) => {
     }
     if (((await files.read('content/menus.json')) || '').includes(p)) used.push('Menus');
     if (used.length) fail(400, 'Still used on: ' + used.join(', ') + '. Replace it there first.');
-    await files.remove(p, 'Delete ' + p + ' (' + user.name + ')');
+    if (isBlob) { if (!VIDEO_TOKEN) fail(503, 'The video store is not connected.'); await blob().del(p, { token: VIDEO_TOKEN }); }
+    else await files.remove(p, 'Delete ' + p + ' (' + user.name + ')');
     await log(user, 'media', 'Deleted ' + path.basename(p));
     return { ok: true };
   }
 };
+// A short-lived pass for the browser to send one video to the video store.
+routes.videotoken = async (req, user) => {
+  need(user, 'website');
+  const b = await body(req, 5000);
+  if ((await store.hit('video:' + user.email, 3600)) > 60) fail(429, 'That is a lot of videos in an hour. Please wait a little.');
+  let ext = Object.keys(VIDEO_TYPES).find(k => VIDEO_TYPES[k] === b.type);
+  if (!ext) { const m = /\.(mp4|webm|mov)$/i.exec(String(b.name || '')); if (m) ext = m[1].toLowerCase(); }
+  if (!ext) fail(400, 'Please upload an MP4 or WebM video.');
+  const size = Number(b.size) || 0;
+  if (!size) fail(400, 'That file is empty.');
+  if (size > VIDEO_MAX) fail(413, 'That video is over 200 MB. Please shorten or compress it first.');
+  if (!VIDEO_TOKEN) {
+    if (store.LOCAL && !files.USE_GITHUB) return { local: true };
+    fail(503, 'Video uploads are not switched on yet: the video store still needs connecting.');
+  }
+  const pathname = 'videos/' + (slugName(b.name) || 'video') + '.' + ext;
+  const contentType = VIDEO_TYPES[ext];
+  const token = await require('@vercel/blob/client').generateClientTokenFromReadWriteToken({
+    token: VIDEO_TOKEN, pathname, allowedContentTypes: [contentType], maximumSizeInBytes: VIDEO_MAX, addRandomSuffix: true, validUntil: Date.now() + 30 * 60e3
+  });
+  await log(user, 'media', 'Uploaded video ' + pathname.slice(7));
+  return { token, pathname, contentType, storeId: VIDEO_TOKEN.split('_')[3] };
+};
+
 // Files saved but not yet on the live site (it republishes in about a minute).
 routes.raw = async (req, user) => {
   need(user, 'website');
@@ -393,7 +456,7 @@ routes.raw = async (req, user) => {
   const buf = await files.read(p, true);
   if (!buf) fail(404, 'Not found');
   const ext = path.extname(p).toLowerCase();
-  return send.file(buf, { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf' }[ext] || 'application/octet-stream');
+  return send.file(buf, { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime' }[ext] || 'application/octet-stream');
 };
 
 /* sample data, on this computer only */
@@ -422,6 +485,8 @@ function sniff(buf) {
   if (buf.slice(0, 4).toString('latin1') === 'RIFF' && buf.slice(8, 12).toString('latin1') === 'WEBP') return 'webp';
   if (/^GIF8[79]a/.test(buf.slice(0, 6).toString('latin1'))) return 'gif';
   if (buf.slice(0, 5).toString('latin1') === '%PDF-') return 'pdf';
+  if (buf.slice(4, 8).toString('latin1') === 'ftyp') return buf.slice(8, 12).toString('latin1') === 'qt  ' ? 'mov' : 'mp4';
+  if (buf.slice(0, 4).equals(Buffer.from([0x1A, 0x45, 0xDF, 0xA3]))) return 'webm';
   return null;
 }
 
@@ -441,7 +506,7 @@ async function handleAdmin(req, res) {
     const user = await currentUser(req).catch(() => null);
     const out = await fn(req, user);
     if (out && out._raw) return send(res, 200, out._raw);
-    if (out && out._file) { res.statusCode = 200; res.setHeader('Content-Type', out._type); res.setHeader('Cache-Control', 'private, max-age=300'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"); return res.end(out._file); }
+    if (out && out._file) { res.statusCode = 200; res.setHeader('Content-Type', out._type); res.setHeader('Cache-Control', 'private, max-age=300'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', out._type === 'application/pdf' ? "default-src 'none'; frame-ancestors 'none'" : "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"); return res.end(out._file); }
     const headers = {};
     if (out && out._cookie) { headers['Set-Cookie'] = out._cookie; delete out._cookie; }
     send(res, 200, out || { ok: true }, headers);

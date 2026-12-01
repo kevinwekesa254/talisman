@@ -187,3 +187,57 @@ export function shrinkImage(file) {
 // Pictures uploaded in this session: shown from memory until the live site has them.
 export const fresh = {};
 export function imgUrl(src) { if (!src) return ''; const s = src.split('?')[0]; return fresh[s] || s; }
+
+/* ---------------- videos ---------------- */
+export const isVideo = s => /\.(mp4|webm|mov)(\?|#|$)/i.test(String(s || ''));
+export const VIDEO_MAX = 200 * 1024 * 1024;
+// A small preview of a picture or a video (first frame, no sound).
+export function Thumb({ src, style }) {
+  if (!src) return null;
+  const s = /^https?:/.test(src) ? src : '/' + String(src).replace(/^\//, '');
+  if (isVideo(s)) return html`<video src=${s + '#t=0.5'} muted playsinline preload="metadata" style=${style} aria-hidden="true"
+    onError=${e => { const v = e.target; if (v.dataset.retry || /^https?:/.test(s)) return; v.dataset.retry = 1; v.src = '/api/admin?a=raw&path=' + encodeURIComponent(s.replace(/^\//, '')) + '#t=0.5'; }}></video>`;
+  return html`<img loading="lazy" src=${imgUrl(s)} alt="" style=${style} onError=${e => { e.target.onerror = null; e.target.src = '/api/admin?a=raw&path=' + encodeURIComponent(s.split('?')[0].replace(/^\//, '')); }} />`;
+}
+// A video's width and height, read from the file, so the page keeps its shape.
+export function videoSize(src) {
+  return new Promise(resolve => {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'metadata';
+    const done = r => { clearTimeout(t); v.removeAttribute('src'); v.load(); resolve(r); };
+    const t = setTimeout(() => done({}), 10000);
+    v.onloadedmetadata = () => done(v.videoWidth ? { width: v.videoWidth, height: v.videoHeight } : {});
+    v.onerror = () => done({});
+    v.src = /^https?:/.test(src) ? src : '/' + String(src).replace(/^\//, '');
+  });
+}
+// Videos are too big to pass through the admin's server, so the browser sends
+// them straight to the video store with a short-lived pass from the server.
+// On this computer (no store) they are saved into assets/video/ instead.
+export async function uploadVideo(file, onProgress) {
+  if (file.size > VIDEO_MAX) throw new Error(file.name + ' is over 200 MB. Please shorten or compress it first.');
+  const t = await api('videotoken', { body: { name: file.name, size: file.size, type: file.type } });
+  if (t.local) {
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+    const d = await api('media', { body: { name: file.name, data, dir: 'video' } });
+    return d.file.path;
+  }
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', 'https://vercel.com/api/blob/?' + new URLSearchParams({ pathname: t.pathname }));
+    x.setRequestHeader('authorization', 'Bearer ' + t.token);
+    x.setRequestHeader('x-api-version', '12');
+    x.setRequestHeader('x-vercel-blob-store-id', t.storeId);
+    x.setRequestHeader('x-vercel-blob-access', 'public');
+    x.setRequestHeader('x-content-type', t.contentType);
+    x.setRequestHeader('x-add-random-suffix', '1');
+    x.setRequestHeader('x-api-blob-request-id', t.storeId + ':' + Date.now() + ':' + Math.random().toString(16).slice(2));
+    x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => {
+      let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300 && j.url) resolve(j.url);
+      else reject(new Error('The video did not upload' + (j.error && j.error.message ? ': ' + j.error.message : ' (' + x.status + ')') + '. Please try again.'));
+    };
+    x.onerror = () => reject(new Error('The video did not upload. Check the connection and try again.'));
+    x.send(file);
+  });
+}

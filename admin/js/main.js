@@ -49,7 +49,7 @@ const NAV = [
   ] },
   { group: 'Website', items: [
     { to: '/pages', icon: 'browsers', label: 'Pages', area: 'website' },
-    { to: '/media', icon: 'images', label: 'Pictures', area: 'website' },
+    { to: '/media', icon: 'images', label: 'Pictures & videos', area: 'website' },
     { to: '/menus', icon: 'book-open-text', label: 'Menus', area: 'website' },
     { to: '/site', icon: 'clock', label: 'Contact and hours', area: 'website' }
   ] },
@@ -156,7 +156,7 @@ function CommandK({ onClose }) {
 }
 
 /* ---------------- routes ---------------- */
-const TITLES = { '/': 'Dashboard', bookings: 'Bookings', customers: 'Customers', pages: 'Pages', media: 'Pictures', menus: 'Menus', site: 'Contact and hours', team: 'Team', account: 'Your account' };
+const TITLES = { '/': 'Dashboard', bookings: 'Bookings', customers: 'Customers', pages: 'Pages', media: 'Pictures and videos', menus: 'Menus', site: 'Contact and hours', team: 'Team', account: 'Your account' };
 function routeView(r) {
   const [, a, b] = r.split('/');
   const need = { bookings: 'bookings', customers: 'customers', pages: 'website', media: 'website', menus: 'website', site: 'website', edit: 'website', team: 'team' }[a];

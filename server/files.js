@@ -18,7 +18,7 @@ const READY = USE_GITHUB || LOCAL;
 // Only these parts of the project can be changed from the admin.
 const ALLOWED = [/^content\/pages\/[a-z0-9-]+\.json$/, /^content\/(site|menus)\.json$/,
   /^assets\/img\/[a-z0-9][a-z0-9._ -]*\.(jpe?g|png|webp|gif)$/i, /^assets\/img\/menus\/[a-z0-9][a-z0-9._ -]*\.(jpe?g|png|webp)$/i,
-  /^assets\/menus\/[a-z0-9][a-z0-9._-]*\.pdf$/i];
+  /^assets\/menus\/[a-z0-9][a-z0-9._-]*\.pdf$/i, /^assets\/video\/[a-z0-9][a-z0-9._-]*\.(mp4|webm|mov)$/i];
 function check(p) {
   const clean = String(p || '').replace(/^\/+/, '');
   if (clean.includes('..') || !ALLOWED.some(r => r.test(clean))) { const e = new Error('That file cannot be changed here.'); e.status = 400; throw e; }

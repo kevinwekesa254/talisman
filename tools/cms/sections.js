@@ -54,6 +54,8 @@
   function img(ctx, path, v, cls, sizes) {
     v = v || {};
     if (!v.src) return '<div class="blk__ph"' + p(ctx, path) + '>Add a picture</div>';
+    // A video plays on its own, silently and on a loop, with player controls.
+    if (/\.(mp4|webm|mov)(\?|#|$)/i.test(v.src)) return '<video class="' + (cls || '') + '" src="' + esc(safeUrl(ctx.src ? ctx.src(v.src) : v.src)) + '" aria-label="' + esc(v.alt || 'Video') + '"' + (+v.width > 0 && +v.height > 0 ? ' width="' + Math.round(v.width) + '" height="' + Math.round(v.height) + '" style="aspect-ratio:' + Math.round(v.width) + '/' + Math.round(v.height) + '"' : '') + ' autoplay muted loop playsinline controls preload="metadata"' + p(ctx, path) + '></video>';
     return '<img class="' + (cls || '') + '" src="' + esc(safeUrl(ctx.src ? ctx.src(v.src) : v.src)) + '" alt="' + esc(v.alt) + '" loading="lazy" decoding="async"' + (sizes ? ' sizes="' + sizes + '"' : '') + p(ctx, path) + '>';
   }
   function link(ctx, path, v, cls) {

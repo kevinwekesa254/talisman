@@ -1,65 +1,26 @@
 {
   "main": {
-    "pdf": "/assets/menus/talisman-main-menu.pdf",
-    "pages": [
-      {
-        "image": "/assets/img/menus/main-menu-1.jpg"
-      },
-      {
-        "image": "/assets/img/menus/main-menu-2.jpg"
-      },
-      {
-        "image": "/assets/img/menus/main-menu-3.jpg"
-      }
-    ]
+    "pdf": "/assets/menus/main-menu-and-dessert-2.pdf",
+    "pages": []
   },
   "breakfast": {
-    "pdf": "/assets/menus/talisman-breakfast.pdf",
-    "pages": [
-      {
-        "image": "/assets/img/menus/breakfast-1.jpg"
-      },
-      {
-        "image": "/assets/img/menus/breakfast-2.jpg"
-      }
-    ]
+    "pdf": "/assets/menus/talisman-breakfast-menu.pdf",
+    "pages": []
   },
   "tea": {
-    "pdf": "/assets/menus/talisman-afternoon-tea.pdf",
-    "pages": [
-      {
-        "image": "/assets/img/menus/afternoon-tea-1.jpg"
-      },
-      {
-        "image": "/assets/img/menus/afternoon-tea-2.jpg"
-      }
-    ]
+    "pdf": "/assets/menus/afternoon-tea-at-the-talisman.pdf",
+    "pages": []
   },
   "coffee": {
-    "pdf": "/assets/menus/talisman-coffee.pdf",
-    "pages": [
-      {
-        "image": "/assets/img/menus/coffee-1.jpg"
-      }
-    ]
+    "pdf": "/assets/menus/coffee-and-milkshakes.pdf",
+    "pages": []
   },
   "wine": {
-    "pdf": "/assets/menus/talisman-wine.pdf",
-    "pages": [
-      {
-        "image": "/assets/img/menus/wine-1.jpg"
-      },
-      {
-        "image": "/assets/img/menus/wine-2.jpg"
-      }
-    ]
+    "pdf": "/assets/menus/talisman-wine-list-last-upd-august-2026.pdf",
+    "pages": []
   },
   "cocktails": {
-    "pdf": "/assets/menus/talisman-cocktails.pdf",
-    "pages": [
-      {
-        "image": "/assets/img/menus/cocktails-1.jpg"
-      }
-    ]
+    "pdf": "/assets/menus/cocktails.pdf",
+    "pages": []
   }
 }

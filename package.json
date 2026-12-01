@@ -7,9 +7,11 @@
     "dev": "node tools/cms/dev.js"
   },
   "dependencies": {
+    "@vercel/blob": "2.4.0",
     "cheerio": "1.2.0",
     "image-size": "2.0.4",
-    "marked": "15.0.12"
+    "marked": "15.0.12",
+    "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
     "turndown": "7.2.4"

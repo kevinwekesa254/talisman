@@ -11,8 +11,8 @@
     "wine_text": "A short list, chosen to sit well outdoors.",
     "coffee_title": "Coffee",
     "wine_image": {
-      "src": "/assets/img/drink-wine-pour.jpg",
-      "alt": "White wine being poured into two glasses"
+      "src": "/assets/img/drink-wine-sun.jpg",
+      "alt": "A glass of white wine in the afternoon sun"
     },
     "cocktails_title": "Cocktails",
     "coffee_image": {
@@ -20,8 +20,8 @@
       "alt": "A fresh shot of coffee in the portafilter at the Talisman espresso machine"
     },
     "cocktails_image": {
-      "src": "/assets/img/drink-cucumber-cocktail.jpg",
-      "alt": "The bartender pouring a cucumber cocktail at the Talisman bar"
+      "src": "/assets/img/bar-pineapple-mezcal.jpg",
+      "alt": "A pineapple, chillies, limes, agave syrup, Cointreau and mezcal set out on the Talisman bar, ready for a cocktail"
     },
     "page_heading": "Beverages",
     "cocktails_button_label": "See the menu",
@@ -31,7 +31,7 @@
   },
   "bar": {
     "image": {
-      "src": "/assets/img/bar-wine-conversation.jpg",
+      "src": "/assets/img/bar-launch-night.jpg",
       "alt": "A guest laughing over a glass of white wine at the Talisman bar"
     },
     "small_label": "The Bar",
@@ -41,5 +41,29 @@
       "label": "See the food menus",
       "href": "menu.html"
     }
-  }
+  },
+  "layout": [
+    {
+      "key": "beverages"
+    },
+    {
+      "key": "bar"
+    },
+    {
+      "id": "s066b7",
+      "type": "banner",
+      "data": {
+        "image": {
+          "src": "/assets/img/beer-2.jpg",
+          "alt": "Friends dining by lamplight in the Talisman garden"
+        },
+        "heading": "",
+        "text": "",
+        "button": {
+          "label": "",
+          "href": ""
+        }
+      }
+    }
+  ]
 }
