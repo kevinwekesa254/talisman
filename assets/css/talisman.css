@@ -2783,3 +2783,6 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
   .pdfv__zoom { margin-left: auto; }
   .pdfv__pages { padding: 8px; gap: 10px; }
 }
+
+/* Menu and drinks cards: "See the menu" is a full button, like "Read our story", so it stands out on phones. */
+.introcard__body .introcard__btn { align-self: flex-start; margin-top: var(--s-3); }
