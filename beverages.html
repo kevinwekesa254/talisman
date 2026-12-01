@@ -93,11 +93,11 @@ setTimeout(function () {
 
     <div class="introcards introcards--even">
       <article class="introcard" data-reveal="">
-        <figure class="introcard__media"><img src="assets/img/drink-espresso-machine.jpg" alt="A fresh shot of coffee in the portafilter at the Talisman espresso machine" loading="lazy" width="1170" height="1170" data-cms="coffee_image" data-cms-label="Coffee · Image"></figure>
+        <figure class="introcard__media"><img class="crop-face" src="assets/img/bar-pineapple-mezcal.jpg" alt="A pineapple, chillies, limes, agave syrup, Cointreau and mezcal set out on the Talisman bar, ready for a cocktail" loading="lazy" width="940" height="1446" data-cms="cocktails_image" data-cms-label="Cocktails · Image"></figure>
         <div class="introcard__body">
-          <h3 data-cms="coffee_title" data-cms-label="Coffee · Title">Coffee</h3>
-          <p data-cms="coffee_text" data-cms-label="Coffee · Text">Kenyan single-origin, roasted locally.</p>
-          <button class="link-arrow" type="button" data-menu-tab="tab-coffee" data-cms="coffee_button_label" data-cms-label="Coffee · Button label">See the menu</button>
+          <h3 data-cms="cocktails_title" data-cms-label="Cocktails · Title">Cocktails</h3>
+          <p data-cms="cocktails_text" data-cms-label="Cocktails · Text">Mint and lemongrass from the garden.</p>
+          <button class="link-arrow" type="button" data-menu-tab="tab-cocktails" data-cms="cocktails_button_label" data-cms-label="Cocktails · Button label">See the menu</button>
         </div>
       </article>
       <article class="introcard" data-reveal="">
@@ -109,11 +109,11 @@ setTimeout(function () {
         </div>
       </article>
       <article class="introcard" data-reveal="">
-        <figure class="introcard__media"><img class="crop-face" src="assets/img/bar-pineapple-mezcal.jpg" alt="A pineapple, chillies, limes, agave syrup, Cointreau and mezcal set out on the Talisman bar, ready for a cocktail" loading="lazy" width="940" height="1446" data-cms="cocktails_image" data-cms-label="Cocktails · Image"></figure>
+        <figure class="introcard__media"><img src="assets/img/drink-espresso-machine.jpg" alt="A fresh shot of coffee in the portafilter at the Talisman espresso machine" loading="lazy" width="1170" height="1170" data-cms="coffee_image" data-cms-label="Coffee · Image"></figure>
         <div class="introcard__body">
-          <h3 data-cms="cocktails_title" data-cms-label="Cocktails · Title">Cocktails</h3>
-          <p data-cms="cocktails_text" data-cms-label="Cocktails · Text">Mint and lemongrass from the garden.</p>
-          <button class="link-arrow" type="button" data-menu-tab="tab-cocktails" data-cms="cocktails_button_label" data-cms-label="Cocktails · Button label">See the menu</button>
+          <h3 data-cms="coffee_title" data-cms-label="Coffee · Title">Coffee</h3>
+          <p data-cms="coffee_text" data-cms-label="Coffee · Text">Kenyan single-origin, roasted locally.</p>
+          <button class="link-arrow" type="button" data-menu-tab="tab-coffee" data-cms="coffee_button_label" data-cms-label="Coffee · Button label">See the menu</button>
         </div>
       </article>
     </div>
@@ -144,13 +144,13 @@ setTimeout(function () {
   <div class="viewer__panel" role="dialog" aria-modal="true" aria-label="Drinks menus">
     <div class="viewer__bar">
       <div class="viewer__tabs" role="tablist" aria-label="Choose a menu">
-      <button class="viewer__tab" role="tab" id="tab-coffee" aria-selected="true" aria-controls="viewer-stage" data-pdf="assets/menus/talisman-coffee.pdf" data-pages="assets/img/menus/coffee-1.jpg" data-title="Coffee menu">Coffee</button>
+      <button class="viewer__tab" role="tab" id="tab-cocktails" aria-selected="true" aria-controls="viewer-stage" data-pdf="assets/menus/talisman-cocktails.pdf" data-pages="assets/img/menus/cocktails-1.jpg" data-title="Cocktail menu">Cocktails</button>
       <button class="viewer__tab" role="tab" id="tab-wine" aria-selected="false" aria-controls="viewer-stage" tabindex="-1" data-pdf="assets/menus/talisman-wine.pdf" data-pages="assets/img/menus/wine-1.jpg,assets/img/menus/wine-2.jpg" data-title="Wine list">Wine</button>
-      <button class="viewer__tab" role="tab" id="tab-cocktails" aria-selected="false" aria-controls="viewer-stage" tabindex="-1" data-pdf="assets/menus/talisman-cocktails.pdf" data-pages="assets/img/menus/cocktails-1.jpg" data-title="Cocktail menu">Cocktails</button>
+      <button class="viewer__tab" role="tab" id="tab-coffee" aria-selected="false" aria-controls="viewer-stage" tabindex="-1" data-pdf="assets/menus/talisman-coffee.pdf" data-pages="assets/img/menus/coffee-1.jpg" data-title="Coffee menu">Coffee</button>
       </div>
       <button class="viewer__close" type="button" data-menu-close="" aria-label="Close the menus">&times;</button>
     </div>
-    <div class="viewer__stage" id="viewer-stage" role="tabpanel" aria-labelledby="tab-coffee">
+    <div class="viewer__stage" id="viewer-stage" role="tabpanel" aria-labelledby="tab-cocktails">
       <div class="viewer__pages" data-viewer-pages=""></div>
     </div>
   </div>

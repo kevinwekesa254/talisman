@@ -65,7 +65,7 @@ const DEFAULT_SITE = Object.assign({}, TEMPLATE_SITE, {
 });
 const MENU_TABS = {
   'menu.html': ['tab-main', 'tab-breakfast', 'tab-tea'],
-  'beverages.html': ['tab-coffee', 'tab-wine', 'tab-cocktails']
+  'beverages.html': ['tab-cocktails', 'tab-wine', 'tab-coffee']
 };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
