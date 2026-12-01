@@ -10,21 +10,31 @@ const store = require('./store');
 const files = require('./files');
 const messages = require('./messages');
 
-/* Videos are kept in a separate video store (the Storage tab on Vercel, which
-   sets BLOB_READ_WRITE_TOKEN): they are too big for the site's own files.
-   The admin sends them there straight from the browser with a short-lived
-   pass from routes.videotoken. On this computer, without the store, they are
-   saved in assets/video/. */
+/* Videos are kept in a separate video store (Vercel → Storage → Blob): they
+   are too big for the site's own files. The admin sends them there straight
+   from the browser with a short-lived upload link from routes.videotoken.
+   A store connected the current way sets BLOB_STORE_ID and the server signs
+   in with the deployment's own identity (OIDC); an older store sets
+   BLOB_READ_WRITE_TOKEN instead. Both work. On this computer, without the
+   store, videos are saved in assets/video/. */
 const VIDEO_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
+const VIDEO_STORE = process.env.BLOB_STORE_ID;
+const VIDEO_ON = !!(VIDEO_TOKEN || VIDEO_STORE);
+function blobAuth(req) {
+  if (VIDEO_TOKEN) return { token: VIDEO_TOKEN };
+  const oidc = (req && req.headers['x-vercel-oidc-token']) || process.env.VERCEL_OIDC_TOKEN;
+  if (!oidc) fail(503, 'The video store could not be reached. Please try again in a minute.');
+  return { oidcToken: oidc, storeId: VIDEO_STORE };
+}
 const VIDEO_MAX = 200 * 1024 * 1024;
 const VIDEO_TYPES = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 const VIDEO_URL = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/videos\/[a-z0-9._-]+\.(mp4|webm|mov)$/i;
 const blob = () => require('@vercel/blob');
 const slugName = n => path.basename(String(n || '')).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-async function listVideos() {
+async function listVideos(req) {
   try {
-    if (VIDEO_TOKEN) {
-      const r = await blob().list({ prefix: 'videos/', limit: 1000, token: VIDEO_TOKEN });
+    if (VIDEO_ON) {
+      const r = await blob().list(Object.assign({ prefix: 'videos/', limit: 1000 }, blobAuth(req)));
       return r.blobs.map(b => ({ name: b.pathname.replace(/^videos\//, ''), path: b.url, size: b.size, modified: new Date(b.uploadedAt).getTime(), video: true }));
     }
     return (await files.list('assets/video')).filter(f => /\.(mp4|webm|mov)$/i.test(f.name)).map(f => Object.assign(f, { video: true }));
@@ -168,7 +178,7 @@ routes.me = async (req, user) => {
   const users = await store.all('users').catch(() => ({}));
   return {
     user: publicUser(user), roles: Object.fromEntries(Object.entries(ROLES).map(([k, v]) => [k, v.label])),
-    setup: { needsOwner: !Object.keys(users).length, local: store.LOCAL, database: store.READY, database_live: store.REMOTE, files: files.READY, files_live: files.USE_GITHUB, videos: !!VIDEO_TOKEN || (store.LOCAL && !files.USE_GITHUB), secret: !!store.secret(), code: !!process.env.ADMIN_SETUP_CODE }
+    setup: { needsOwner: !Object.keys(users).length, local: store.LOCAL, database: store.READY, database_live: store.REMOTE, files: files.READY, files_live: files.USE_GITHUB, videos: VIDEO_ON || (store.LOCAL && !files.USE_GITHUB), secret: !!store.secret(), code: !!process.env.ADMIN_SETUP_CODE }
   };
 };
 
@@ -368,7 +378,7 @@ routes.media = async (req, user) => {
   if (req.method === 'GET') {
     const dir = q.dir === 'menus' ? 'assets/menus' : q.dir === 'menu-pages' ? 'assets/img/menus' : 'assets/img';
     const out = (await files.list(dir)).filter(f => /\.(jpe?g|png|webp|gif|pdf)$/i.test(f.name));
-    if (!q.dir) out.push(...await listVideos());
+    if (!q.dir) out.push(...await listVideos(req));
     return { files: out };
   }
   const b = await body(req, store.LOCAL ? VIDEO_MAX * 1.4 : undefined);
@@ -418,7 +428,7 @@ routes.media = async (req, user) => {
     }
     if (((await files.read('content/menus.json')) || '').includes(p)) used.push('Menus');
     if (used.length) fail(400, 'Still used on: ' + used.join(', ') + '. Replace it there first.');
-    if (isBlob) { if (!VIDEO_TOKEN) fail(503, 'The video store is not connected.'); await blob().del(p, { token: VIDEO_TOKEN }); }
+    if (isBlob) { if (!VIDEO_ON) fail(503, 'The video store is not connected.'); await blob().del(p, blobAuth(req)); }
     else await files.remove(p, 'Delete ' + p + ' (' + user.name + ')');
     await log(user, 'media', 'Deleted ' + path.basename(p));
     return { ok: true };
@@ -435,17 +445,24 @@ routes.videotoken = async (req, user) => {
   const size = Number(b.size) || 0;
   if (!size) fail(400, 'That file is empty.');
   if (size > VIDEO_MAX) fail(413, 'That video is over 200 MB. Please shorten or compress it first.');
-  if (!VIDEO_TOKEN) {
+  if (!VIDEO_ON) {
     if (store.LOCAL && !files.USE_GITHUB) return { local: true };
     fail(503, 'Video uploads are not switched on yet: the video store still needs connecting.');
   }
   const pathname = 'videos/' + (slugName(b.name) || 'video') + '.' + ext;
   const contentType = VIDEO_TYPES[ext];
-  const token = await require('@vercel/blob/client').generateClientTokenFromReadWriteToken({
-    token: VIDEO_TOKEN, pathname, allowedContentTypes: [contentType], maximumSizeInBytes: VIDEO_MAX, addRandomSuffix: true, validUntil: Date.now() + 30 * 60e3
-  });
+  const validUntil = Date.now() + 30 * 60e3;
   await log(user, 'media', 'Uploaded video ' + pathname.slice(7));
-  return { token, pathname, contentType, storeId: VIDEO_TOKEN.split('_')[3] };
+  if (VIDEO_TOKEN) {
+    const token = await require('@vercel/blob/client').generateClientTokenFromReadWriteToken({
+      token: VIDEO_TOKEN, pathname, allowedContentTypes: [contentType], maximumSizeInBytes: VIDEO_MAX, addRandomSuffix: true, validUntil
+    });
+    return { token, pathname, contentType, storeId: VIDEO_TOKEN.split('_')[3] };
+  }
+  // Current stores: a signed upload link for this one file, type and size.
+  const signed = await blob().issueSignedToken(Object.assign({ pathname, operations: ['put'], validUntil, maximumSizeInBytes: VIDEO_MAX, allowedContentTypes: [contentType] }, blobAuth(req)));
+  const { presignedUrl } = await blob().presignUrl(signed, { operation: 'put', pathname, addRandomSuffix: true, allowedContentTypes: [contentType], maximumSizeInBytes: VIDEO_MAX });
+  return { url: presignedUrl, pathname, contentType, storeId: String(VIDEO_STORE).replace(/^store_/, '') };
 };
 
 // Files saved but not yet on the live site (it republishes in about a minute).
