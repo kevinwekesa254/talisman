@@ -49,7 +49,7 @@ const INIT = args.includes('--init');
 // What the templates say today. Site settings replace these wherever they appear.
 const TEMPLATE_SITE = {
   phone: '+254 705 999 997',
-  email: 'hello@talisman.co.ke',
+  email: 'hello@thetalismanrestaurant.com',
   address_line_1: '320 Ngong Road, Karen',
   address_line_2: 'Nairobi, Kenya',
   instagram: 'https://www.instagram.com/talisman.nairobi/',
@@ -227,6 +227,8 @@ function applyField($, el, type, v, o, pathName) {
   if (type === 'image') return applyImage($, el, v, o);
   if (type === 'link') { $el.html(textToHtml(v.label)); if (v.href) $el.attr('href', safeUrl(v.href) || '#'); return; }
   if (type === 'label') return $el.html(escapeHtml(v));
+  // A text field cleared in the admin leaves no empty gap on the live page (the editor keeps it, so it can be filled again).
+  if (!o.edit && String(v).trim() === '') return $el.remove();
   $el.html(textToHtml(v));
 }
 function fieldType($el) { return $el.is('img') ? 'image' : $el.is('a') ? 'link' : $el.is('button') ? 'label' : 'text'; }

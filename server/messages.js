@@ -1,10 +1,10 @@
 /* Email to the team when a table request arrives.
 
-   Needs BREVO_API_KEY, plus EMAIL_FROM (e.g. "The Talisman <hello@talisman.co.ke>")
-   and NOTIFY_EMAIL (who receives it). Without a key nothing is sent. */
+   Needs BREVO_API_KEY, plus EMAIL_FROM (e.g. "The Talisman <hello@thetalismanrestaurant.com>")
+   and NOTIFY_EMAIL (who receives it; reservations@thetalismanrestaurant.com if not set). Without a key nothing is sent. */
 
 const EMAIL_KEY = process.env.BREVO_API_KEY;
-const EMAIL_FROM = process.env.EMAIL_FROM || 'The Talisman <hello@talisman.co.ke>';
+const EMAIL_FROM = process.env.EMAIL_FROM || 'The Talisman <hello@thetalismanrestaurant.com>';
 const SITE = process.env.SITE_URL || 'https://talisman-karen.vercel.app';
 
 function parseFrom(s) { const m = /^(.*)<([^>]+)>$/.exec(s.trim()); return m ? { name: m[1].trim(), email: m[2].trim() } : { email: s.trim() }; }

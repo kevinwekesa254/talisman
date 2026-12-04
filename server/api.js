@@ -555,7 +555,7 @@ async function handleBook(req, res) {
     if ((await store.hit('book-all:' + new Date().toISOString().slice(0, 10), 86400)) > 400) return send(res, 429, { error: 'We cannot take more requests online today. Please call us.' });
     const booking = await createBooking(b, 'website', null);
     // Let the team know by email when sending is set up.
-    const to = process.env.NOTIFY_EMAIL;
+    const to = process.env.NOTIFY_EMAIL || 'reservations@thetalismanrestaurant.com';
     if (to) {
       const esc = s => String(s || '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
       messages.sendEmail({ to, subject: 'Table request: ' + booking.name + (booking.date ? ', ' + booking.date : ''), replyTo: booking.email || undefined,

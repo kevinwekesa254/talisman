@@ -159,8 +159,9 @@ In Vercel → talisman-karen:
    - `ADMIN_SETUP_CODE`: any word; needed once to create the first admin account.
    - `GITHUB_TOKEN`: a fine-grained token for `kevinwekesa254/talisman` with
      *Contents: read and write*. Publishing commits to `main`, and Vercel redeploys.
-   - `NOTIFY_EMAIL`: where new table requests are emailed (optional).
-   - `BREVO_API_KEY` and `EMAIL_FROM` (e.g. `The Talisman <hello@talisman.co.ke>`, a
+   - `NOTIFY_EMAIL`: where new table requests are emailed (optional;
+     `reservations@thetalismanrestaurant.com` if not set).
+   - `BREVO_API_KEY` and `EMAIL_FROM` (e.g. `The Talisman <hello@thetalismanrestaurant.com>`, a
      sender verified in Brevo): sends the booking emails (optional).
 3. Redeploy, open `/admin`, create the first account with the setup code, then add the
    team from **Team**.
