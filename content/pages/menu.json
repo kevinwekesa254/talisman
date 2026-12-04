@@ -7,27 +7,27 @@
   },
   "food": {
     "page_heading": "Our menus",
-    "text": "Our chef cooks specials every day from what the farm sends up. Come in and ask what’s on today.",
+    "text": "Working alongside local farmers and passionate suppliers, we seek out fresh, organic ingredients and let the seasons lead the way to creating a thoughtful, sustainable and creative menu. Come into the restaurant to hear what specials the Chef has.",
     "main_menu_image": {
       "src": "/assets/img/whatsapp-image-2026-11-30-at-12-08-22.jpg",
       "alt": "Fish on a creamy sauce with herb oil"
     },
     "main_menu_title": "Main Menu",
-    "main_menu_text": "Lunch and dinner, from the farm and the fire.",
+    "main_menu_text": "Our classic lunch & dinner menu, with dishes blending cuisines from around the world.",
     "main_menu_button_label": "See the menu",
     "breakfast_image": {
       "src": "/assets/img/fresh-organic-home-grown-many-of-talisman-s-ingredients-are-.jpg",
       "alt": "Eggs Benedict with crispy bacon, pancakes and coffee laid out for breakfast at Talisman"
     },
     "breakfast_title": "Breakfast",
-    "breakfast_text": "Eggs and strong coffee, weekends from nine.",
+    "breakfast_text": "On weekends, between 9am and 11am.",
     "breakfast_button_label": "See the menu",
     "afternoon_tea_image": {
       "src": "/assets/img/afternoon-tea-dec.jpg",
       "alt": "A tiered stand of tartlets, crème brûlée and meringues for afternoon tea at Talisman"
     },
     "afternoon_tea_title": "Afternoon Tea",
-    "afternoon_tea_text": "Scones, cake and a pot for the table.",
+    "afternoon_tea_text": "Freshly baked scones, finger sandwiches and locally grown artisanal tea. Book a day in advance.",
     "afternoon_tea_button_label": "See the menu"
   },
   "farmers": {
@@ -37,12 +37,12 @@
     },
     "small_label": "Ingredients & Farmers",
     "heading": "We know who\n*grows it.*",
-    "text": "Herbs and greens from our own farm, picked at dawn. The rest from smallholders we have known for years."
+    "text": "From seedling to plate, gardener to chef, the harvest circle is part of our food experience. We partner with local farmers and suppliers to source the highest quality fresh produce."
   },
   "preparation": {
     "small_label": "Preparation",
-    "heading": "One fire,\n*kept deliberately low.*",
-    "text": "Salmon cured and smoked here. Stocks reduced overnight, bread baked at dawn.",
+    "heading": "Everything,\n*made in-house.*",
+    "text": "We believe in making everything from scratch: house-baked bread, fresh honeycomb, salmon smoked slowly in our smoker.",
     "image": {
       "src": "/assets/img/smokehouse-salmon.jpg",
       "alt": "Whole sides of salmon hanging over the fire in the Talisman smokehouse"
@@ -54,8 +54,8 @@
       "alt": "Afternoon tea in the garden: a three-tier stand of cakes, scones and sandwiches with a pot of tea and jams"
     },
     "small_label": "Afternoon Tea",
-    "heading": "Three o’clock,\n*in the green.*",
-    "text": "Sandwiches, warm scones and cakes, served from three until half past five.",
+    "heading": "Afternoons,\n*surrounded by greenery.*",
+    "text": "The greenery at The Talisman offers a welcome escape from the pace of the city, with spaces that flow effortlessly from indoors to outdoors.",
     "button_label": "See the menu"
   },
   "layout": [

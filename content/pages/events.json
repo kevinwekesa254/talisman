@@ -12,12 +12,12 @@
     },
     "small_label": "Art & Events",
     "page_heading": "A hub for art\n*and culture.*",
-    "intro": "Local artists on the walls, live music and DJs. Always more than a dining room."
+    "intro": "Local artists, live music and cultural events."
   },
   "art": {
     "small_label": "The Art",
-    "heading": "Local artists,\n*on our walls.*",
-    "intro": "We support local artists and feature their work regularly. Almost all of it is for sale.",
+    "heading": "Walls that change\n*every month.*",
+    "intro": "We regularly showcase different local artists, with curated pieces displayed throughout the restaurant and rotated each month.",
     "gallery": [
       {
         "image": {
@@ -60,7 +60,7 @@
   "music": {
     "small_label": "Live Nights",
     "heading": "The band starts\n*when the plates clear.*",
-    "intro": "Jazz and soul by the fireplace. No stage, no tickets. Once the tables clear, the DJs take over.",
+    "intro": "Live music with local artists.",
     "image_1": {
       "src": "/assets/img/live-jazz-1.jpg",
       "alt": "A singer performing with the band on a live night at Talisman"

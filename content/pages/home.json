@@ -13,7 +13,7 @@
     },
     "small_label": "Ngong Road · Karen · Nairobi",
     "established_line": "Est. 2003",
-    "intro": "An old house in Karen turned into one of Kenya’s most loved restaurants. House-cured salmon, a garden farm, and thirty years of collected art."
+    "intro": "Once an old house in Karen, now turned into a household name with one of the best cuisines in the country."
   },
   "about": {
     "image": {
@@ -21,8 +21,8 @@
       "alt": "A guest laughing over cocktails at Talisman"
     },
     "small_label": "Our Story",
-    "heading": "A home for\n*every table.*",
-    "text": "Since 2003, friends, families and neighbours from every corner of the world have gathered here. Stained glass, collected art and lanterns as the light goes.",
+    "heading": "An elegant gastro,\n*with an eclectic twist.*",
+    "text": "Featuring carved wooden pillars from Pakistan, elegant Afghan rugs, charming fireplaces, sprawling terraces and idyllic gardens, The Talisman blends fine dining with unbridled eclecticism. We have made every effort to create the ideal ambience for those seeking a candle-lit romantic dinner, a casual evening drink with friends, an outdoor lunch with family and everything in between. And all this is complemented by distinguished service from our cordial staff.",
     "button": {
       "label": "Read our story",
       "href": "our-story.html"
@@ -30,7 +30,7 @@
   },
   "food": {
     "heading": "Eclectic Cuisine",
-    "subheading": "from the farm, the fire and far away",
+    "subheading": "From the farm, the fire, and from scratch.",
     "link": {
       "label": "See the menus",
       "href": "menu.html"

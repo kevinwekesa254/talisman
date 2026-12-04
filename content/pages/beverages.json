@@ -6,9 +6,9 @@
     "noindex": false
   },
   "beverages": {
-    "coffee_text": "Kenyan single-origin, roasted locally.",
+    "coffee_text": "Locally grown coffee, fresh lemonades, milkshakes, and other beverages.",
     "wine_title": "Wine",
-    "wine_text": "A short list, chosen to sit well outdoors.",
+    "wine_text": "Our carefully curated selection of wines.",
     "coffee_title": "Coffee",
     "wine_image": {
       "src": "/assets/img/drink-wine-sun.jpg",
@@ -27,7 +27,7 @@
     "cocktails_button_label": "See the menu",
     "coffee_button_label": "See the menu",
     "wine_button_label": "See the menu",
-    "cocktails_text": "Mint and lemongrass from the garden."
+    "cocktails_text": "Signature cocktails and classics."
   },
   "bar": {
     "image": {
@@ -36,7 +36,7 @@
     },
     "small_label": "The Bar",
     "heading": "Once the meal\n*is over.*",
-    "text": "Wind down at the bar with the fire going. Ask to see the whisky, gin and rum shelf.",
+    "text": "Wind down at the bar, with the fire going. Why not ask to see our whiskey shelf?",
     "button": {
       "label": "See the food menus",
       "href": "menu.html"
