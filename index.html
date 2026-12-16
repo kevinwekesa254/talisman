@@ -28,8 +28,7 @@
 <link rel="preload" as="image" href="assets/img/home-hero-couch-m.jpg" media="(max-width: 700px)" fetchpriority="high">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Karla:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/vendor/intl-tel-input/css/intlTelInput.min.css">
-<link rel="stylesheet" href="assets/css/talisman.css?v=20261201b">
+<link rel="stylesheet" href="assets/css/talisman.css?v=20261217a">
 </head>
 <body class="grain">
 <script>
@@ -212,92 +211,23 @@ setTimeout(function () {
       </div>
 
       <div class="contact__card" data-reveal="">
-        <h3 data-cms="title" data-cms-label="Title">Send us a message</h3>
+        <h3 data-cms="title" data-cms-label="Title">Book a table</h3>
 
-        <form class="form" data-validate="" data-redirect="thank-you.html" style="margin-top:26px" novalidate="" data-success="Asante. We have your details and a member of our team will call you back to confirm your table.">
-          <div class="form__status" role="status" aria-live="polite">
-            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 10-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clip-rule="evenodd"/></svg>
-            <span data-status-text=""></span>
-          </div>
-
-          <div class="form__row">
-            <div class="field">
-              <label class="field__label" for="v-name">Full name <span class="field__req" aria-hidden="true">*</span></label>
-              <input class="field__input" id="v-name" name="name" type="text" autocomplete="name" required="" data-label="Full name" placeholder="Wanjiku Kamau">
-              <p class="field__error" role="alert"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9 5h2v6H9V5zm0 8h2v2H9v-2z" clip-rule="evenodd"/></svg><span></span></p>
-            </div>
-            <div class="field">
-              <label class="field__label" for="v-phone">Contact number <span class="field__req" aria-hidden="true">*</span></label>
-              <input class="field__input" id="v-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required="" data-label="Contact number" data-intl-tel="" placeholder="712 345 678">
-              <p class="field__error" role="alert"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9 5h2v6H9V5zm0 8h2v2H9v-2z" clip-rule="evenodd"/></svg><span></span></p>
-            </div>
-          </div>
-
-          <div class="form__row">
-            <div class="field">
-              <label class="field__label" for="v-email">Email</label>
-              <input class="field__input" id="v-email" name="email" type="email" autocomplete="email" data-label="Email" placeholder="wanjiku@example.com">
-              <p class="field__error" role="alert"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9 5h2v6H9V5zm0 8h2v2H9v-2z" clip-rule="evenodd"/></svg><span></span></p>
-            </div>
-            <div class="field">
-              <label class="field__label" for="v-date">Preferred date</label>
-              <input class="field__input" id="v-date" name="date" type="date" data-label="Preferred date" data-closed-days="1" data-closed-message="We are closed on Mondays. Please choose Tuesday to Sunday.">
-              <p class="field__error" role="alert"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9 5h2v6H9V5zm0 8h2v2H9v-2z" clip-rule="evenodd"/></svg><span></span></p>
-            </div>
-          </div>
-
-          <div class="form__row">
-            <div class="field">
-              <label class="field__label" for="v-time">Preferred time</label>
-              <select class="field__input" id="v-time" name="time" data-label="Preferred time">
-                <option value="">Any time</option>
-                <option value="08:00">8:00 am</option>
-                <option value="08:30">8:30 am</option>
-                <option value="09:00">9:00 am</option>
-                <option value="09:30">9:30 am</option>
-                <option value="10:00">10:00 am</option>
-                <option value="10:30">10:30 am</option>
-                <option value="11:00">11:00 am</option>
-                <option value="11:30">11:30 am</option>
-                <option value="12:00">12:00 pm</option>
-                <option value="12:30">12:30 pm</option>
-                <option value="13:00">1:00 pm</option>
-                <option value="13:30">1:30 pm</option>
-                <option value="14:00">2:00 pm</option>
-                <option value="14:30">2:30 pm</option>
-                <option value="15:00">3:00 pm</option>
-                <option value="15:30">3:30 pm</option>
-                <option value="16:00">4:00 pm</option>
-                <option value="16:30">4:30 pm</option>
-                <option value="17:00">5:00 pm</option>
-                <option value="17:30">5:30 pm</option>
-                <option value="18:00">6:00 pm</option>
-                <option value="18:30">6:30 pm</option>
-                <option value="19:00">7:00 pm</option>
-                <option value="19:30">7:30 pm</option>
-                <option value="20:00">8:00 pm</option>
-                <option value="20:30">8:30 pm</option>
-                <option value="21:00">9:00 pm</option>
-                <option value="21:30">9:30 pm</option>
-              </select>
-            </div>
-            <div class="field">
-              <label class="field__label" for="v-guests">How many of you?</label>
-              <input class="field__input" id="v-guests" name="guests" type="number" min="1" max="60" step="1" inputmode="numeric" data-label="Party size" placeholder="4">
-              <p class="field__error" role="alert"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9 5h2v6H9V5zm0 8h2v2H9v-2z" clip-rule="evenodd"/></svg><span></span></p>
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="v-notes">Message</label>
-            <textarea class="field__input" id="v-notes" name="notes" rows="3" placeholder="A birthday, a high chair, a table near the fire…"></textarea>
-          </div>
-
-          <label class="consent"><input type="checkbox" name="marketing" value="yes"> <span>Keep me posted about events and offers by email or WhatsApp. You can stop at any time.</span></label>
-          <div class="hp" aria-hidden="true"><label for="v-company">Company</label><input id="v-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
-
-          <button class="btn btn--primary" type="submit" style="justify-self:start">Send message</button>
-        </form>
+        <div class="booking">
+          <!-- Eat App embed code, as given (Widget > Add to your website) -->
+          <div style="max-width: 480px; margin: 0 auto;">
+    <iframe
+      title="Widget config"
+      frameborder="0"
+      allow="payment *"
+      loading="lazy"
+      class="booking__frame"
+      src="https://eatapp.co/reserve/the-talisman?source=iframe"
+      style="width: 100%; border: none; display: block;"
+    ></iframe>
+</div>
+        </div>
+        <p class="booking__help">Trouble booking? Call us on <a href="tel:+254705999997">+254 705 999 997</a> or email <a href="mailto:reservations@thetalismanrestaurant.com">reservations@thetalismanrestaurant.com</a>, or <a href="https://eatapp.co/reserve/the-talisman" target="_blank" rel="noopener">open the booking page</a>.</p>
       </div>
     </div>
   </div>
@@ -346,7 +276,6 @@ setTimeout(function () {
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" referrerpolicy="no-referrer" defer=""></script>
-<script src="assets/vendor/intl-tel-input/js/intlTelInput.min.js" defer=""></script>
-<script src="assets/js/talisman.js?v=20261201v" defer=""></script>
+<script src="assets/js/talisman.js?v=20261217a" defer=""></script>
 </body>
 </html>

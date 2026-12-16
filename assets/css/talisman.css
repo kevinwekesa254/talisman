@@ -2786,3 +2786,24 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
 
 /* Menu and drinks cards: "See the menu" is a full button, like "Read our story", so it stands out on phones. */
 .introcard__body .introcard__btn { align-self: flex-start; margin-top: var(--s-3); }
+
+/* ---- Booking widget (Eat App iframe; its inside is styled in Eat App) --- */
+.contact__card:has(.booking) { width: 100%; max-width: 720px; justify-self: center; }
+.booking {
+  margin-top: var(--s-5);
+  background: var(--cream);
+  border: 1px solid var(--linen);
+  box-shadow: var(--e-1);
+  overflow: hidden;
+}
+.booking__frame { height: 80dvh; }
+.booking__help {
+  margin-top: var(--s-4);
+  font: 400 var(--t-small)/1.6 var(--sans);
+  color: var(--ink-3);
+}
+.booking__help a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 600px) {
+  .contact__card:has(.booking) { padding-inline: var(--s-3); }
+  .booking__frame { height: 820px; }
+}
