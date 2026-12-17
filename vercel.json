@@ -123,5 +123,332 @@
       "includeFiles": "{*.html,tools/cms/**}",
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/about-us",
+      "destination": "/our-story.html",
+      "permanent": true
+    },
+    {
+      "source": "/about-us/",
+      "destination": "/our-story.html",
+      "permanent": true
+    },
+    {
+      "source": "/talievents",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/talievents/",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/art",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/art/",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/dojo-wellness-club",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/dojo-wellness-club/",
+      "destination": "/events.html",
+      "permanent": true
+    },
+    {
+      "source": "/drinks",
+      "destination": "/beverages.html",
+      "permanent": true
+    },
+    {
+      "source": "/drinks/",
+      "destination": "/beverages.html",
+      "permanent": true
+    },
+    {
+      "source": "/menus",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/menus/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/breakfast",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/breakfast/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/breakfast-menu",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/breakfast-menu/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/lunch",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/lunch/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/dessert",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/dessert/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/afters",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/afters/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/classic",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/classic/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/vegetarian-2",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/vegetarian-2/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/dinne-out",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/dinne-out/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-eve",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-eve/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-eve-2",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-eve-2/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-day",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-day/",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/gallery",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gallery/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/sample-page",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/sample-page/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/covid-19",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/covid-19/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/shop",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/shop/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/cart",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/cart/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/checkout",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/checkout/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/my-account",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/my-account/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gift-voucher",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gift-voucher/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gift-items",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gift-items/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/voucher-pdf-preview",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/voucher-pdf-preview/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gift-item-pdf-preview",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/gift-item-pdf-preview/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/voucher-payment-successful",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/voucher-payment-successful/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/voucher-payment-cancel",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/voucher-payment-cancel/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/wp-content/uploads/:path*",
+      "destination": "/menu.html",
+      "permanent": true
+    },
+    {
+      "source": "/:year(\\d{4})/:rest*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/feed/:rest*",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
 }

@@ -42,7 +42,7 @@ function cleanRich(html) {
 const Sections = require('./sections');
 
 const DIST = path.join(ROOT, 'dist');
-const BASE = 'https://talisman-karen.vercel.app';
+const BASE = 'https://www.thetalismanrestaurant.com';
 const args = process.argv.slice(2);
 const INIT = args.includes('--init');
 

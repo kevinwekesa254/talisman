@@ -5,7 +5,7 @@
 
 const EMAIL_KEY = process.env.BREVO_API_KEY;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'The Talisman <hello@thetalismanrestaurant.com>';
-const SITE = process.env.SITE_URL || 'https://talisman-karen.vercel.app';
+const SITE = process.env.SITE_URL || 'https://www.thetalismanrestaurant.com';
 
 function parseFrom(s) { const m = /^(.*)<([^>]+)>$/.exec(s.trim()); return m ? { name: m[1].trim(), email: m[2].trim() } : { email: s.trim() }; }
 

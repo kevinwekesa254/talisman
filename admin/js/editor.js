@@ -125,7 +125,7 @@ function SeoPanel({ content, change, frame, page }) {
   }, [content]);
   const t = seo.title || '', ds = seo.description || '';
   const ok = (good, text) => html`<div><${I} n=${good ? 'check-circle' : 'warning-circle'} /><span>${text}</span></div>`;
-  const url = 'talisman-karen.vercel.app' + (page.file === 'index.html' ? '' : ' › ' + page.file.replace('.html', ''));
+  const url = 'www.thetalismanrestaurant.com' + (page.file === 'index.html' ? '' : ' › ' + page.file.replace('.html', ''));
   return html`
     <div class="serp"><div class="serp__url"><i>T</i><span>The Talisman<br/><span class="muted">${url}</span></span></div>
       <div class="serp__title">${t || 'Page title'}</div><div class="serp__desc">${ds.length > 160 ? ds.slice(0, 157) + '…' : ds || 'Add a description.'}</div></div>
