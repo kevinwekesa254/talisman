@@ -7,8 +7,12 @@
   'use strict';
 
   // The booking widget can send guests to our thank-you page inside its frame: show that page full-window instead.
-  if (window.top !== window.self) {
-    try { if (window.top.location.origin === location.origin) { window.top.location.href = location.href; return; } } catch (e) {}
+  // Only the thank-you page, and never inside the admin's page preview.
+  if (window.top !== window.self && /\/thank-you(\.html)?$/.test(location.pathname)) {
+    try {
+      var topLoc = window.top.location;
+      if (topLoc.origin === location.origin && !/^\/admin/.test(topLoc.pathname)) { topLoc.href = location.href; return; }
+    } catch (e) {}
   }
 
   // When the booking widget reports a confirmed booking, take the guest to the thank-you page.
