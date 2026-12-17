@@ -6,6 +6,19 @@
 (function () {
   'use strict';
 
+  // The booking widget can send guests to our thank-you page inside its frame: show that page full-window instead.
+  if (window.top !== window.self) {
+    try { if (window.top.location.origin === location.origin) { window.top.location.href = location.href; return; } } catch (e) {}
+  }
+
+  // When the booking widget reports a confirmed booking, take the guest to the thank-you page.
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/([a-z0-9-]+\.)*eatapp\.co$/.test(e.origin)) return;
+    var d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (err) { return; } }
+    if (d && d.type === 'eatapp:tracking' && d.event === 'Booking confirmed') location.href = '/thank-you.html';
+  });
+
   // Tells the inline head script the enhancement layer booted, so it leaves .js on.
   window.__talismanReady = true;
 
