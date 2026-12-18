@@ -52,7 +52,7 @@ function namer(p) {
       if (i === 0 && names[k]) { sec = names[k]; out.push(sec.label); }
       else if (i === 1 && sec && sec.fields[k]) out.push(sec.fields[k]);
       else if (typeof k === 'number') out.push('item ' + (k + 1));
-      else out.push(k === 'seo' ? 'Search and sharing' : k === 'layout' ? 'Sections' : pretty(k));
+      else out.push(k === 'seo' ? 'Search and sharing' : k === 'layout' ? 'Sections' : k === '_el' ? 'Elements' : k === 'added' && parts[i - 1] === '_el' ? 'added elements' : k === 'removed' && parts[i - 1] === '_el' ? 'removed parts' : pretty(k));
     });
     return out.join(' › ');
   };

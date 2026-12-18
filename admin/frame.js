@@ -24,7 +24,14 @@
     '.tx-bar button{all:unset;cursor:pointer;color:#fff;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:15px}',
     '.tx-bar button:hover{background:rgba(255,255,255,.18)}',
     '.tx-add{position:absolute;z-index:2147483001;transform:translate(-50%,-50%);all:unset;cursor:pointer;background:#6B222A;color:#fff;border-radius:999px;font:600 12px/1 system-ui,sans-serif;padding:7px 12px 7px 10px;box-shadow:0 6px 16px -6px rgba(60,20,24,.5);display:none}',
-    '.tx-add:hover{background:#8A2E37}'
+    '.tx-add:hover{background:#8A2E37}',
+    '[data-cms-removed]{position:relative;opacity:.3;filter:grayscale(1);outline:1.5px dashed #6B222A;outline-offset:4px}',
+    '[data-cms-removed]::after{content:"Removed";position:absolute;top:6px;left:6px;z-index:50;background:#6B222A;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px}',
+    '.el-space{outline:1px dashed rgba(107,34,42,.3);outline-offset:-1px}',
+    '.tx-elbar{position:absolute;z-index:2147483002;display:flex;gap:2px;background:#1B1614;border-radius:8px;padding:3px;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);font:600 12px/1 system-ui,-apple-system,sans-serif}',
+    '.tx-elbar button{all:unset;cursor:pointer;color:#fff;height:26px;padding:0 9px;display:flex;gap:5px;align-items:center;border-radius:6px;white-space:nowrap}',
+    '.tx-elbar button:hover{background:rgba(255,255,255,.18)}',
+    '.tx-bar svg,.tx-elbar svg,.tx-add svg{flex:none;width:15px!important;height:15px!important;max-width:none!important;display:inline-block;vertical-align:-3px}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -34,8 +41,18 @@
   function box(cls) { var d = document.createElement('div'); d.className = 'tx-box ' + cls; d.style.display = 'none'; layer.appendChild(d); return d; }
   var hovSec = box('tx-sec'), selSec = box('tx-sec is-sel'), hovEl = box('tx-el'), selEl = box('tx-el is-sel');
 
-  var ph = document.createElement('link'); ph.rel = 'stylesheet'; ph.href = '/admin/vendor/phosphor/style.css'; document.head.appendChild(ph);
-  function i(n) { return '<i class="ph ph-' + n + '"></i>'; }
+  // Small drawn icons: the preview is a sealed frame, so an icon font would not load in it.
+  var SVG = {
+    'arrow-up': '<path d="M8 13V3M4 7l4-4 4 4"/>',
+    'arrow-down': '<path d="M8 3v10M4 9l4 4 4-4"/>',
+    'copy': '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M3 10.5V3.8C3 3.4 3.4 3 3.8 3h6.7"/>',
+    'eye': '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+    'eye-slash': '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><path d="M2.5 2.5l11 11"/>',
+    'trash': '<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5h6.6l.7-8.5"/>',
+    'plus': '<path d="M8 3v10M3 8h10"/>',
+    'arrow-counter-clockwise': '<path d="M4 6.5h6a3 3 0 010 6H7"/><path d="M6.5 4L4 6.5 6.5 9"/>'
+  };
+  function i(n) { return '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (SVG[n] || '') + '</svg>'; }
   var ICON = { up: i('arrow-up'), down: i('arrow-down'), copy: i('copy'), hide: i('eye-slash'), show: i('eye'), del: i('trash') };
   var bar = document.createElement('div');
   bar.className = 'tx-bar'; bar.style.display = 'none';
@@ -43,6 +60,30 @@
   var add = document.createElement('button');
   add.className = 'tx-add'; add.innerHTML = i('plus') + ' Add section';
   layer.appendChild(add);
+  // Toolbar on the selected element: add an element below it, remove it or put it back.
+  var elbar = document.createElement('div');
+  elbar.className = 'tx-elbar'; elbar.style.display = 'none';
+  layer.appendChild(elbar);
+  function showElBar() {
+    var el = selected.el;
+    if (!el || !document.contains(el)) { elbar.style.display = 'none'; return; }
+    var removed = !!el.closest('[data-cms-removed]');
+    elbar.innerHTML = '<button data-el="add" title="Add an element below this one">' + i('plus') + 'Add below</button>' +
+      (removed ? '<button data-el="restore" title="Show it on the site again">' + i('arrow-counter-clockwise') + 'Put back</button>'
+               : '<button data-el="remove" title="Remove it from the page">' + i('trash') + 'Remove</button>');
+    var r = el.getBoundingClientRect();
+    elbar.style.display = 'flex';
+    var top = r.top + scrollY - 36;
+    if (top < scrollY + 4) top = r.bottom + scrollY + 8;
+    elbar.style.top = top + 'px';
+    elbar.style.left = Math.max(4, Math.min(r.left + scrollX, scrollX + innerWidth - elbar.offsetWidth - 8)) + 'px';
+  }
+  elbar.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !selected.el) return;
+    e.stopPropagation();
+    post({ type: 'el-action', act: b.getAttribute('data-el'), path: selected.path, sec: selected.sec });
+  });
 
   function sections() { return Array.prototype.slice.call(document.querySelectorAll('main > [data-cms-sec]')); }
   function place(el, target, pad) {
@@ -84,7 +125,7 @@
   });
 
   document.addEventListener('mousemove', function (e) {
-    if (bar.contains(e.target) || add.contains(e.target)) return;
+    if (bar.contains(e.target) || add.contains(e.target) || elbar.contains(e.target)) return;
     var sec = e.target.closest && e.target.closest('main > [data-cms-sec]');
     place(hovSec, sec && sec !== selected.secEl ? sec : null);
     if (sec !== current) showBar(sec);
@@ -94,7 +135,7 @@
   document.addEventListener('mouseleave', function () { place(hovSec, null); place(hovEl, null); });
 
   document.addEventListener('click', function (e) {
-    if (bar.contains(e.target) || add.contains(e.target)) return;
+    if (bar.contains(e.target) || add.contains(e.target) || elbar.contains(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     var el = e.target.closest('[data-cms-path]');
     var sec = e.target.closest('main > [data-cms-sec]');
@@ -113,6 +154,7 @@
     if (selected.secEl && !document.contains(selected.secEl)) select(selected.sec, selected.path);
     place(selSec, selected.secEl); place(selEl, selected.el, 0);
     if (current) showBar(current);
+    showElBar();
   }
   addEventListener('resize', redraw);
   var st = null;

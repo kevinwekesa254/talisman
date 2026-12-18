@@ -100,6 +100,32 @@ function ListField({ f, path, content, change, focusPath, listChange }) {
   </div></div>`;
 }
 
+/* ---------------- elements added to, or removed from, a section ---------------- */
+function ElementPicker({ where, onPick, onCancel }) {
+  return html`<div class="group" style="border-color:var(--accent)"><div class="group__head"><${I} n="plus-circle" />Add an element<span class="grow"></span>
+      <button class="btn btn--xs btn--ghost" onClick=${onCancel}>Cancel</button></div><div class="group__body">
+    <p class="small muted" style="margin:0">${where}</p>
+    <div class="elpick">${S.elementOrder.map(t => html`<button class="elpick__item" onClick=${() => onPick(t)}><${I} n=${S.elements[t].icon} /><span>${S.elements[t].label}</span></button>`)}</div>
+  </div></div>`;
+}
+function ElementsPanel({ sec, content, labels, change, focusPath, onAct, onMove, onAddHere }) {
+  const E = getPath(content, sec + '._el') || {};
+  const added = Array.isArray(E.added) ? E.added : [];
+  const removed = Array.isArray(E.removed) ? E.removed : [];
+  return html`
+    ${added.length > 0 && html`<div class="lib__group" style="margin-top:6px">Elements you added</div>`}
+    ${added.map((a, i) => { const t = S.elements[a.type]; if (!t) return null; const p = sec + '._el.added.' + i; return html`<div class=${'group' + (focusPath && focusPath.startsWith(p + '.') ? ' is-focus' : '')}>
+      <div class="group__head"><${I} n=${t.icon} />${t.label}<span class="small faint" style="font-weight:400">${a.after && labels[a.after] ? ' · below ' + labels[a.after] : ''}</span><span class="grow"></span>
+        <button class="btn btn--xs btn--ghost btn--icon" aria-label="Move up" onClick=${() => onMove(i, -1)}><${I} n="arrow-up" /></button>
+        <button class="btn btn--xs btn--ghost btn--icon" aria-label="Move down" onClick=${() => onMove(i, 1)}><${I} n="arrow-down" /></button>
+        <button class="btn btn--xs btn--ghost btn--icon btn--danger" aria-label="Remove" onClick=${() => onAct('remove', p + '.x')}><${I} n="trash" /></button></div>
+      ${t.fields.length > 0 && html`<div class="group__body">${t.fields.map(f => html`<${FieldFor} key=${f.key} f=${f} path=${p + '.' + f.key} content=${content} change=${change} focusPath=${focusPath} />`)}</div>`}
+    </div>`; })}
+    ${removed.length > 0 && html`<div class="group"><div class="group__head"><${I} n="eye-slash" />Removed from this section</div><div class="group__body">
+      ${removed.map(k => html`<div class="row" style="gap:8px"><span class="grow">${labels[k] || k}</span><button class="btn btn--xs" onClick=${() => onAct('restore', sec + '.' + k)}><${I} n="arrow-counter-clockwise" />Put back</button></div>`)}</div></div>`}
+    <button class="btn btn--sm" style="justify-self:start" onClick=${onAddHere}><${I} n="plus" />Add an element</button>`;
+}
+
 /* field lists for a section */
 function fieldsFor(entry, schema) {
   if (entry.type) return S.templates[entry.type].fields;
@@ -156,6 +182,7 @@ export function Editor({ name }) {
   const [device, setDevice] = useState('desktop');
   const [status, setStatus] = useState({ dirty: false, savedAt: null, busy: '' });
   const [insertAfter, setInsertAfter] = useState(null);
+  const [addEl, setAddEl] = useState(null); // { sec, path }: where a new element goes
   const [loading, setLoading] = useState(true);
   const frame = useRef(null);
   const scrollY = useRef(0);
@@ -199,6 +226,7 @@ export function Editor({ name }) {
       else if (m.type === 'select') { setSel({ sec: m.sec, path: m.path }); setTab('edit'); post({ type: 'select', sec: m.sec, path: m.path }); }
       else if (m.type === 'section-action') sectionAction(m.act, m.sec);
       else if (m.type === 'add-after') { setInsertAfter(m.sec); setTab('add'); }
+      else if (m.type === 'el-action') elAction(m.act, m.path, m.sec);
     };
     addEventListener('message', onMsg);
     return () => removeEventListener('message', onMsg);
@@ -265,6 +293,66 @@ export function Editor({ name }) {
     if (act === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
     setContent(c); setStatus(st => Object.assign({}, st, { dirty: true })); scheduleRender(c);
   }
+  /* Elements: remove or put back any part of a section, add new ones below any part. */
+  function elStore(c, sec) {
+    const l = locate(c, sec + '._el', true);
+    if (!l) return null;
+    const E = l.obj._el = l.obj._el && typeof l.obj._el === 'object' ? l.obj._el : {};
+    E.added = Array.isArray(E.added) ? E.added : []; E.removed = Array.isArray(E.removed) ? E.removed : [];
+    return { E, data: l.obj };
+  }
+  function commitEl(c, ns) {
+    setContent(c); setStatus(st => Object.assign({}, st, { dirty: true }));
+    if (ns) { setSel(ns); selRef.current = ns; pending.current = true; }
+    renderFrame(c);
+  }
+  function elAction(act, path, sec) {
+    sec = sec || selRef.current.sec;
+    if (!sec || !path) return;
+    if (act === 'add') { setSel({ sec, path }); setTab('edit'); setAddEl({ sec, path }); return; }
+    snapshot();
+    const c = clone(contentRef.current);
+    const st = elStore(c, sec);
+    if (!st) return;
+    const rel = path.slice(sec.length + 1).split('.');
+    if (act === 'remove') {
+      if (rel[0] === '_el') st.E.added.splice(+rel[2], 1);
+      else if (rel.length >= 3 && Array.isArray(st.data[rel[0]])) st.data[rel[0]].splice(+rel[1], 1);
+      else if (!st.E.removed.includes(rel[0])) st.E.removed.push(rel[0]);
+      commitEl(c, { sec, path: null });
+      toast('Removed. Undo, or “Put back” in the panel, brings it back.');
+    } else if (act === 'restore') {
+      st.E.removed = st.E.removed.filter(k => k !== rel[0]);
+      commitEl(c, { sec, path });
+    }
+  }
+  function addElement(type) {
+    const where = addEl || { sec: sel.sec, path: null };
+    if (!where.sec) return;
+    snapshot();
+    const c = clone(contentRef.current);
+    const st = elStore(c, where.sec);
+    const el = S.newElement(type);
+    const rel = where.path ? where.path.slice(where.sec.length + 1).split('.') : [];
+    if (rel[0] === '_el' && st.E.added[+rel[2]]) { el.after = st.E.added[+rel[2]].after || ''; st.E.added.splice(+rel[2] + 1, 0, el); }
+    else if (rel[0]) { el.after = rel[0]; const first = st.E.added.findIndex(a => a.after === rel[0]); if (first < 0) st.E.added.push(el); else st.E.added.splice(first, 0, el); }
+    else { el.after = ''; st.E.added.push(el); }
+    const i = st.E.added.indexOf(el);
+    const f = S.elements[type].fields[0];
+    setAddEl(null);
+    commitEl(c, { sec: where.sec, path: where.sec + '._el.added.' + i + '.' + (f ? f.key : 'line') });
+  }
+  function moveElement(sec, i, d) {
+    snapshot();
+    const c = clone(contentRef.current);
+    const st = elStore(c, sec), A = st.E.added;
+    let j = i + d;
+    while (j >= 0 && j < A.length && (A[j].after || '') !== (A[i].after || '')) j += d;
+    if (j < 0 || j >= A.length) return;
+    [A[i], A[j]] = [A[j], A[i]];
+    commitEl(c, { sec, path: null });
+  }
+
   async function sectionAction(act, sec) {
     const c0 = contentRef.current;
     const idx = c0.layout.findIndex(e => secId(e) === sec);
@@ -358,7 +446,10 @@ export function Editor({ name }) {
             <div class="sechead"><${I} n=${entry.type ? 'square-half' : 'rows'} /><h3>${secLabel(entry, data.schema)}</h3>
               <button class="btn btn--xs btn--ghost" onClick=${() => { setSel({ sec: null, path: null }); post({ type: 'select', sec: null, path: null }); }}>Done</button></div>
             ${entry.hidden && html`<div class="note note--amber"><${I} n="eye-slash" /><span>This section is hidden from visitors. <a href="#" onClick=${e => { e.preventDefault(); sectionAction('hide', sel.sec); }}>Show it</a></span></div>`}
+            ${addEl && addEl.sec === sel.sec && html`<${ElementPicker} where=${addEl.path ? 'It goes below the part you selected.' : 'It goes at the end of this section.'} onPick=${addElement} onCancel=${() => setAddEl(null)} />`}
             ${fieldsFor(entry, data.schema).map(f => html`<${FieldFor} key=${f.key} f=${f} path=${sel.sec + '.' + f.key} content=${content} change=${change} focusPath=${sel.path} listChange=${listChange} />`)}
+            <${ElementsPanel} sec=${sel.sec} content=${content} labels=${Object.fromEntries(fieldsFor(entry, data.schema).map(f => [f.key, f.label]))} change=${change} focusPath=${sel.path}
+              onAct=${(act, p) => elAction(act, p, sel.sec)} onMove=${(i, d) => moveElement(sel.sec, i, d)} onAddHere=${() => setAddEl({ sec: sel.sec, path: sel.path && sel.path.startsWith(sel.sec + '.') ? sel.path : null })} />
             <div class="row row--wrap" style="border-top:1px solid var(--line);padding-top:14px">
               <button class="btn btn--sm" onClick=${() => sectionAction('up', sel.sec)}><${I} n="arrow-up" />Move up</button>
               <button class="btn btn--sm" onClick=${() => sectionAction('down', sel.sec)}><${I} n="arrow-down" />Move down</button>

@@ -50,7 +50,7 @@
   var BG = { key: 'background', label: 'Background', type: 'select', options: [['paper', 'Light'], ['cream', 'Cream'], ['dark', 'Dark']] };
 
   function bgClass(d) { return d.background === 'cream' ? ' section--cream' : d.background === 'dark' ? ' blk--dark on-dark' : ''; }
-  function p(ctx, path) { return ctx.edit ? ' data-cms-path="' + esc(path) + '"' : ''; }
+  function p(ctx, path) { return ctx.edit || ctx.anchors ? ' data-cms-path="' + esc(path) + '"' : ''; }
   function img(ctx, path, v, cls, sizes) {
     v = v || {};
     if (!v.src) return '<div class="blk__ph"' + p(ctx, path) + '>Add a picture</div>';
@@ -258,11 +258,60 @@
     }
   };
 
+  /* ---- single elements that can be added inside any section ---- */
+  var SIZE3 = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']];
+  var EL = {
+    heading: { label: 'Heading', icon: 'text-h', fields: [{ key: 'text', label: 'Heading', type: 'text' }, { key: 'size', label: 'Size', type: 'select', options: [['large', 'Large'], ['medium', 'Medium'], ['small', 'Small label']] }], defaults: { text: 'A new heading', size: 'medium' } },
+    text: { label: 'Text', icon: 'text-align-left', fields: [{ key: 'text', label: 'Text', type: 'longtext' }], defaults: { text: 'Write a few sentences here.' } },
+    button: { label: 'Button', icon: 'cursor-click', fields: [{ key: 'button', label: 'Button', type: 'link' }, { key: 'style', label: 'Style', type: 'select', options: [['primary', 'Filled'], ['outline', 'Outline'], ['arrow', 'Text with an arrow']] }], defaults: { button: { label: 'Book a table', href: 'index.html#visit' }, style: 'primary' } },
+    image: { label: 'Picture', icon: 'image', fields: [{ key: 'image', label: 'Picture or video', type: 'image' }], defaults: { image: { src: '', alt: '' } } },
+    spacer: { label: 'Space', icon: 'arrows-vertical', fields: [{ key: 'size', label: 'Height', type: 'select', options: SIZE3 }], defaults: { size: 'medium' } },
+    divider: { label: 'Line', icon: 'minus', fields: [], defaults: {} }
+  };
+  var EL_ORDER = ['heading', 'text', 'button', 'image', 'spacer', 'divider'];
+  function renderElement(d, path, ctx) {
+    d = d || {}; ctx = ctx || {};
+    var P = function (k) { return ' data-cms-path="' + esc(path + '.' + k) + '"'; };
+    var one = function (v, list, dflt) { return list.indexOf(v) >= 0 ? v : dflt; };
+    if (d.type === 'heading') {
+      if (!d.text && !ctx.edit) return '';
+      var size = one(d.size, ['large', 'medium', 'small'], 'medium');
+      var tag = size === 'large' ? 'h2' : size === 'small' ? 'p' : 'h3';
+      return '<' + tag + ' class="el el-h el-h--' + size + '"' + P('text') + '>' + inline(d.text || '') + '</' + tag + '>';
+    }
+    if (d.type === 'text') {
+      if (!d.text && !ctx.edit) return '';
+      return '<p class="el el-text"' + P('text') + '>' + inline(d.text || '') + '</p>';
+    }
+    if (d.type === 'button') {
+      var b = d.button || {};
+      if (!b.label && !ctx.edit) return '';
+      var style = one(d.style, ['primary', 'outline', 'arrow'], 'primary');
+      var cls = style === 'arrow' ? 'link-arrow' : style === 'outline' ? 'btn btn--ghost' : 'btn btn--primary';
+      var href = safeUrl(b.href) || '#';
+      return '<p class="el el-btn"><a class="' + cls + '" href="' + esc(href) + '"' + (/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : '') + P('button') + '>' + (b.label ? inline(b.label) : 'Button') + '</a></p>';
+    }
+    if (d.type === 'image') {
+      var v = d.image || {};
+      if (!v.src) return ctx.edit ? '<div class="el el-img blk__ph"' + P('image') + '>Add a picture</div>' : '';
+      var src = esc(safeUrl(ctx.src ? ctx.src(v.src) : v.src));
+      if (/\.(mp4|webm|mov)(\?|#|$)/i.test(v.src)) return '<figure class="el el-img"><video src="' + src + '" aria-label="' + esc(v.alt || 'Video') + '" autoplay muted loop playsinline controls preload="metadata"' + P('image') + '></video></figure>';
+      return '<figure class="el el-img"><img src="' + src + '" alt="' + esc(v.alt) + '" loading="lazy" decoding="async"' + P('image') + '></figure>';
+    }
+    if (d.type === 'spacer') return '<div class="el el-space el-space--' + one(d.size, ['small', 'medium', 'large'], 'medium') + '" aria-hidden="true"' + P('size') + '></div>';
+    if (d.type === 'divider') return '<hr class="el el-hr"' + P('line') + '>';
+    return '';
+  }
+
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function newId() { return 's' + Math.random().toString(36).slice(2, 7); }
 
   return {
     templates: T,
+    elements: EL,
+    elementOrder: EL_ORDER,
+    renderElement: renderElement,
+    newElement: function (type) { return Object.assign({ id: 'e' + Math.random().toString(36).slice(2, 7), type: type }, clone(EL[type].defaults)); },
     order: ['split', 'banner', 'cards', 'gallery', 'statement', 'columns', 'faq', 'cta'],
     inline: inline,
     esc: esc,

@@ -240,7 +240,7 @@ function applyImage($, el, v, o) {
 }
 function applyField($, el, type, v, o, pathName) {
   const $el = $(el);
-  if (o.edit) $el.attr('data-cms-path', pathName);
+  $el.attr('data-cms-path', pathName);
   if (v === undefined || v === null) return;
   if (type === 'image') return applyImage($, el, v, o);
   if (type === 'link') {
@@ -353,6 +353,7 @@ function renderPage(page, content, site, menus, opts) {
     // Lists first: rebuild their items from the first item as a pattern.
     $(sec).find('[data-cms-list]').each((j, list) => {
       const lkey = $(list).attr('data-cms-list');
+      $(list).attr('data-cms-path', key + '.' + lkey);
       let rows = data[lkey];
       if (!Array.isArray(rows)) { if (!o.edit) return; rows = null; }
       const pattern = $(list).children().first().clone();
@@ -369,10 +370,11 @@ function renderPage(page, content, site, menus, opts) {
       applyField($, el, fieldType($(el)), data[$(el).attr('data-cms')], o, key + '.' + $(el).attr('data-cms'));
     });
     $(sec).find('[data-cms-rich]').each((j, el) => {
-      if (o.edit) $(el).attr('data-cms-path', key + '.' + $(el).attr('data-cms-rich'));
+      $(el).attr('data-cms-path', key + '.' + $(el).attr('data-cms-rich'));
       const md = data[$(el).attr('data-cms-rich')];
       if (typeof md === 'string') $(el).html('\n' + cleanRich(marked.parse(md)) + '\n');
     });
+    applyElements($, $(sec), key, data, o);
   });
 
   applyLayout($, content, o);
@@ -466,6 +468,50 @@ function renderPage(page, content, site, menus, opts) {
   return html;
 }
 
+/* ------------------------------------------- elements added or removed
+   A section's content can hold `_el`: { removed: [field keys], added: [elements] }.
+   Added elements (Sections.elements) go straight after the field named in their
+   `after`, or at the end of the section. Removed fields are left off the live
+   page; the editor shows them faded so they can be put back. */
+function applyElements($, $sec, prefix, data, o) {
+  const E = data && data._el;
+  if (!E || typeof E !== 'object') return;
+  const find = k => { const t = $sec.find('[data-cms-path="' + prefix + '.' + k + '"]').first(); return t.length ? t : null; };
+  // The element plus any wrapper that holds nothing else (a figure round a picture, a paragraph round a button).
+  const outer = $t => {
+    let t = $t;
+    for (;;) {
+      const p = t.parent();
+      if (!p.length || p.is('main, body, section, [data-cms-section], [data-cms-list], [data-cms-path], .wrap') || p.hasClass('wrap')) break;
+      if (p.children().length !== 1 || p.contents().filter((i, n) => n.type === 'text' && n.data.trim()).length) break;
+      t = p;
+    }
+    return t;
+  };
+  const added = Array.isArray(E.added) ? E.added : [];
+  const groups = new Map();
+  added.forEach((a, i) => { if (a && Sections.elements[a.type]) { const k = a.after || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([a, i]); } });
+  const ctx = { edit: !!o.edit, src: o.edit ? null : versioned };
+  for (const [after, list] of groups) {
+    let cursor = after ? find(after) : null;
+    if (cursor) cursor = outer(cursor);
+    for (const [a, i] of list) {
+      const h = Sections.renderElement(a, prefix + '._el.added.' + i, ctx);
+      if (!h) continue;
+      const $n = $(h);
+      if (cursor) cursor.after($n);
+      else { const w = $sec.find('.wrap').first(); (w.length ? w : $sec).append($n); }
+      cursor = $n;
+    }
+  }
+  (Array.isArray(E.removed) ? E.removed : []).forEach(k => {
+    const t = find(String(k));
+    if (!t) return;
+    const target = outer(t);
+    if (o.edit) target.attr('data-cms-removed', ''); else target.remove();
+  });
+}
+
 /* ------------------------------------------------- page-builder sections */
 // Reorders, hides and adds sections inside <main> from content.layout.
 // Anything in <main> that isn't a section travels with the section before it.
@@ -483,7 +529,7 @@ function applyLayout($, content, o) {
   });
   const byKey = {};
   groups.forEach(g => { if (g.key) byKey[g.key] = g; });
-  const ctx = { edit: !!o.edit, src: o.edit ? null : versioned };
+  const ctx = { edit: !!o.edit, anchors: true, src: o.edit ? null : versioned };
   const out = groups.filter(g => !g.key).map(g => ({ g }));  // leading whitespace etc.
   const seen = new Set();
   layout.forEach(entry => {
@@ -497,6 +543,11 @@ function applyLayout($, content, o) {
     } else if (entry && entry.type && Sections.templates[entry.type]) {
       if (entry.hidden && !o.edit) return;
       let html = Sections.render(entry, ctx);
+      if (entry.data && entry.data._el) {
+        const frag = $('<div></div>').html(html);
+        applyElements($, frag.children().first(), '@' + entry.id, entry.data, o);
+        html = frag.html();
+      }
       if (entry.hidden) html = html.replace(/^<section /, '<section data-cms-hidden ');
       out.push({ html });
     }
