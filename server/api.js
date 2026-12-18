@@ -319,8 +319,27 @@ routes.customers = async (req, user) => {
 
 routes.activity = async (req, user) => {
   need(user, 'dashboard');
-  const a = Object.values(await store.all('activity')).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 60);
+  // The full list (for the change log) is for admins; the dashboard shows the latest few.
+  const all = query(req).all && (ROLES[user.role] || { can: [] }).can.includes('team');
+  const a = Object.values(await store.all('activity')).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, all ? 500 : 60);
   return { activity: a };
+};
+
+/* website change log: who changed what and when, and undo (admins only) */
+routes.history = async (req, user) => {
+  need(user, 'team');
+  const q = query(req);
+  const h = require('./history');
+  if (q.sha) { const d = await h.detail(q.sha); if (!d) fail(404, 'That change could not be found.'); return { change: d }; }
+  return { changes: await h.list(q.page) };
+};
+routes.undo = async (req, user) => {
+  need(user, 'team');
+  const b = await body(req, 10000);
+  if ((await store.hit('undo:' + user.email, 3600)) > 60) fail(429, 'That is a lot of undos in an hour. Please wait a little.');
+  const r = await require('./history').undo(String(b.sha || ''), user, { force: b.force === true, dry: b.dry === true });
+  if (!b.dry) await log(user, 'website', 'Undid a change: ' + String(b.message || b.sha).slice(0, 120));
+  return Object.assign({ ok: true, live: files.USE_GITHUB ? 'soon' : 'now' }, r);
 };
 
 /* website: pages, drafts, preview, settings, media */

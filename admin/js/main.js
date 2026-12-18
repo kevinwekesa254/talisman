@@ -6,6 +6,7 @@ import { Customers } from './customers.js';
 import { Pages, Media, SiteSettings, Menus } from './website.js';
 import { Editor } from './editor.js';
 import { Team, Account } from './team.js';
+import { ChangeLog } from './log.js';
 
 /* ---------------- sign-in and first-time setup ---------------- */
 function Auth() {
@@ -55,6 +56,7 @@ const NAV = [
   ] },
   { group: 'Settings', items: [
     { to: '/team', icon: 'user-gear', label: 'Team', area: 'team' },
+    { to: '/log', icon: 'clock-counter-clockwise', label: 'Change log', area: 'team' },
     { to: '/account', icon: 'question', label: 'Your account' }
   ] }
 ];
@@ -156,10 +158,10 @@ function CommandK({ onClose }) {
 }
 
 /* ---------------- routes ---------------- */
-const TITLES = { '/': 'Dashboard', bookings: 'Bookings', customers: 'Customers', pages: 'Pages', media: 'Pictures and videos', menus: 'Menus', site: 'Contact and hours', team: 'Team', account: 'Your account' };
+const TITLES = { '/': 'Dashboard', bookings: 'Bookings', customers: 'Customers', pages: 'Pages', media: 'Pictures and videos', menus: 'Menus', site: 'Contact and hours', team: 'Team', log: 'Change log', account: 'Your account' };
 function routeView(r) {
   const [, a, b] = r.split('/');
-  const need = { bookings: 'bookings', customers: 'customers', pages: 'website', media: 'website', menus: 'website', site: 'website', edit: 'website', team: 'team' }[a];
+  const need = { bookings: 'bookings', customers: 'customers', pages: 'website', media: 'website', menus: 'website', site: 'website', edit: 'website', team: 'team', log: 'team' }[a];
   if (need && !can(need)) return html`<div class="card"><${Empty2} /></div>`;
   switch (a || '') {
     case '': return html`<${Dashboard} />`;
@@ -170,6 +172,7 @@ function routeView(r) {
     case 'menus': return html`<${Menus} />`;
     case 'site': return html`<${SiteSettings} />`;
     case 'team': return html`<${Team} />`;
+    case 'log': return html`<${ChangeLog} />`;
     case 'account': return html`<${Account} />`;
     default: return html`<div class="card"><div class="empty"><h4>Page not found</h4><a href="#/">Back to the dashboard</a></div></div>`;
   }
