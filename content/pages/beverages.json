@@ -24,9 +24,18 @@
       "alt": "A pineapple, chillies, limes, agave syrup, Cointreau and mezcal set out on the Talisman bar, ready for a cocktail"
     },
     "page_heading": "Beverages",
-    "cocktails_button_label": "See the menu",
-    "coffee_button_label": "See the menu",
-    "wine_button_label": "See the menu",
+    "cocktails_button_label": {
+      "label": "See the menu",
+      "href": "#tab-cocktails"
+    },
+    "coffee_button_label": {
+      "label": "See the menu",
+      "href": "#tab-coffee"
+    },
+    "wine_button_label": {
+      "label": "See the menu",
+      "href": "#tab-wine"
+    },
     "cocktails_text": "Mint and lemongrass from the garden."
   },
   "bar": {
@@ -38,7 +47,7 @@
     "heading": "Once the meal\n*is over.*",
     "text": "Wind down at the bar with the fire going. Ask to see the whisky, gin and rum shelf.",
     "button": {
-      "label": "See the food menus",
+      "label": "See the Drinks menus",
       "href": "menu.html"
     }
   },
