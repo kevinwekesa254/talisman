@@ -1,5 +1,6 @@
 /* Team members and roles, your own password, and what is connected. */
 import { html, useState, useEffect, api, useApp, setState, toast, I, Avatar, Empty, Skeleton, Modal, Field, ago, confirmBox } from './core.js';
+import { SetupSteps, BackupCodes } from './twofa.js';
 
 const ROLE_TEXT = {
   admin: 'Everything, including adding and removing team members.',
@@ -38,11 +39,12 @@ export function Team() {
         <td><div class="who"><${Avatar} name=${u.name} size="sm" /><span><b>${u.name}${self ? ' (you)' : ''}${u.owner && html` <span class="pill pill--accent" style="margin-left:6px;font-size:11.5px;padding:1px 8px" title="The owner can never be removed or demoted by anyone else."><${I} n="crown-simple" />Owner</span>`}</b><small>${u.email}</small></span></div></td>
         <td>${locked || (u.owner && self) ? html`<span class="pill">${s.me.roles[u.role]}</span>` : html`<select class="select" style="width:auto;height:34px" value=${u.role} onChange=${e => patch(u, { role: e.target.value }, 'Role changed')}>${Object.entries(s.me.roles).map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>`}
           ${u.disabled && html` <span class="pill pill--red">Switched off</span>`}</td>
-        <td class="muted">${u.last_login ? ago(u.last_login) : 'Never'}</td>
+        <td class="muted">${u.last_login ? ago(u.last_login) : 'Never'}<br/>${u.twofa ? html`<span class="small" style="color:var(--green)"><${I} n="shield-check" /> Two-step on</span>` : html`<span class="small" style="color:var(--amber)"><${I} n="shield-warning" /> Two-step not set up</span>`}</td>
         <td class="num">${!locked && html`<span class="row" style="justify-content:flex-end;gap:4px">
           <button class="btn btn--xs" onClick=${() => setRenaming(u)}><${I} n="pencil-simple" />Rename</button>
           ${!self && html`
           <button class="btn btn--xs" onClick=${() => patch(u, { reset: true })}><${I} n="key" />New password</button>
+          ${u.twofa && html`<button class="btn btn--xs" title="For a lost phone: they set up two-step sign-in again next time" onClick=${async () => { if (await confirmBox('Reset two-step sign-in for ' + u.name + '? They will be signed out and set it up again with their phone next time.', 'Reset')) patch(u, { reset2fa: true }, 'Two-step sign-in reset'); }}><${I} n="shield-slash" />Reset two-step</button>`}
           <button class="btn btn--xs" onClick=${() => patch(u, { disabled: !u.disabled }, u.disabled ? 'Switched on' : 'Switched off')}>${u.disabled ? 'Switch on' : 'Switch off'}</button>
           ${!u.owner && html`<button class="btn btn--xs btn--ghost btn--danger" aria-label="Remove" onClick=${() => del(u)}><${I} n="trash" /></button>`}`}</span>`}</td></tr>`; })}</tbody></table></div>`}
   </div>
@@ -89,6 +91,36 @@ export function Account() {
       <${Field} label="New password" hint="At least 10 characters."><input class="input" type="password" autocomplete="new-password" minlength="10" value=${f.next} onInput=${e => setF(Object.assign({}, f, { next: e.target.value }))} /></${Field}>
       <button class="btn btn--primary" style="justify-self:start">Change password</button>
     </form>
-  </div></div>`;
+  </div></div>
+  <${TwoStep} />`;
+}
+
+function TwoStep() {
+  const s = useApp();
+  const u = s.me.user;
+  const [mode, setMode] = useState(null);   // 'move' | 'codes'
+  const [pw, setPw] = useState('');
+  const [codes, setCodes] = useState(null);
+  const [step, setStep] = useState(0);
+  async function newCodes() {
+    try { const d = await api('twofa', { body: { action: 'codes', password: pw } }); setCodes(d.codes); setPw(''); setState({ me: await api('me') }); } catch (e) { toast(e.message, true); }
+  }
+  const close = () => { setMode(null); setPw(''); setCodes(null); setStep(0); };
+  return html`<div class="card" style="max-width:560px"><div class="card__head"><h3><${I} n="shield-check" />Two-step sign-in</h3></div><div class="card__body stack">
+    <p><span class="pill pill--green"><${I} n="check" />On</span> <span class="muted small">since ${u.twofa_at ? ago(u.twofa_at) : 'set up'} · ${u.backup_left} backup code${u.backup_left === 1 ? '' : 's'} left</span></p>
+    <p class="small muted">You sign in with your password and a code from your authenticator app.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn" onClick=${() => setMode('move')}><${I} n="device-mobile" />Move to a new phone</button>
+      <button class="btn" onClick=${() => setMode('codes')}><${I} n="list-numbers" />New backup codes</button>
+    </div>
+  </div></div>
+  ${mode && html`<${Modal} title=${mode === 'move' ? 'Move to a new phone' : 'New backup codes'} onClose=${close} width=${520}>
+    ${codes ? html`<${BackupCodes} codes=${codes} onDone=${close} doneLabel="Done" />`
+    : mode === 'move' && step === 1 ? html`<${SetupSteps} password=${pw} onCancel=${close} onFinished=${async () => { close(); setState({ me: await api('me') }); toast('Moved to your new phone'); }} />`
+    : html`<form class="stack" onSubmit=${e => { e.preventDefault(); if (mode === 'move') setStep(1); else newCodes(); }}>
+        <p class="small muted">${mode === 'move' ? 'Your old phone stops working for sign-in once the new one is set up. Your backup codes are replaced too.' : 'Your old backup codes stop working.'}</p>
+        <${Field} label="Your password"><input class="input" type="password" autocomplete="current-password" value=${pw} onInput=${e => setPw(e.target.value)} required /></${Field}>
+        <button class="btn btn--primary" style="justify-self:start">Continue</button></form>`}
+  </${Modal}>`}`;
 }
 

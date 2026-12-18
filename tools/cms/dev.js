@@ -44,6 +44,7 @@ http.createServer((req, res) => {
   vercelHeaders(res, p0);
   if (p0 === '/api/admin') return api.handleAdmin(req, res);
   if (p0 === '/api/book') return api.handleBook(req, res);
+  if (p0 === '/api/eatapp') return require('../../server/eatapp').handleEatApp(req, res);
   let p = decodeURIComponent(p0);
   if (p.endsWith('/')) p += 'index.html';
   let file = path.join(DIST, p);

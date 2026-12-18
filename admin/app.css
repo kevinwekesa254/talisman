@@ -458,3 +458,15 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 
 .logval--old .logval__tag { color: var(--red); }
 .logval--new { background: var(--green-soft); color: var(--ink); }
 .logval--new .logval__tag { color: var(--green); }
+
+/* ---- Two-step sign-in ---- */
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 14px; font-size: 14px; }
+.steps li { padding-left: 4px; }
+.steps li > b { display: inline; }
+.qrbox { margin: 12px 0 6px; }
+.otp { display: block; font-size: 22px; letter-spacing: .18em; text-align: center; max-width: 220px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+code.key { display: inline-block; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--sunken); font-size: 14px; letter-spacing: .06em; user-select: all; }
+.codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.codes code { padding: 8px 10px; border-radius: 8px; background: var(--sunken); font-size: 15px; text-align: center; letter-spacing: .06em; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font: inherit; }
+.linkbtn.muted { color: var(--muted); }

@@ -9,6 +9,7 @@ const path = require('path');
 const store = require('./store');
 const files = require('./files');
 const messages = require('./messages');
+const twofa = require('./twofa');
 
 /* Videos are kept in a separate video store (Vercel → Storage → Blob): they
    are too big for the site's own files. The admin sends them there straight
@@ -103,14 +104,17 @@ function ownerOf(users) {
   const first = list.sort((a, b) => String(a.created || '').localeCompare(String(b.created || '')))[0];
   return first ? first.email : null;
 }
-function publicUser(u, owner) { return u && { email: u.email, name: u.name, role: u.role, created: u.created, last_login: u.last_login, disabled: !!u.disabled, owner: !!owner && u.email === owner, can: (ROLES[u.role] || {}).can || [] }; }
+function publicUser(u, owner) { return u && { email: u.email, name: u.name, role: u.role, created: u.created, last_login: u.last_login, disabled: !!u.disabled, owner: !!owner && u.email === owner, twofa: has2fa(u), twofa_at: u.totp && u.totp.at, backup_left: (u.backup || []).length, can: (ROLES[u.role] || {}).can || [] }; }
 
 // __Host- cookies are only accepted over HTTPS, for this exact host, on every path.
 const COOKIE = store.LOCAL ? 'tal_admin' : '__Host-tal_admin';
 const DAYS = 7;
 function sign(s) { return crypto.createHmac('sha256', store.secret()).update(s).digest('base64url'); }
+// Changes when the password changes or two-step sign-in is set up or reset: that signs the person out everywhere.
+const sessionVersion = u => u.hash.slice(0, 8) + (u.totp ? u.totp.v : '');
+const has2fa = u => !!(u && u.totp && u.totp.on);
 function sessionCookie(user) {
-  const payload = Buffer.from(JSON.stringify({ e: user.email, x: Date.now() + DAYS * 864e5, v: user.hash.slice(0, 8) })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ e: user.email, x: Date.now() + DAYS * 864e5, v: sessionVersion(user) })).toString('base64url');
   return COOKIE + '=' + payload + '.' + sign(payload) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + DAYS * 86400 + (store.LOCAL ? '' : '; Secure');
 }
 async function currentUser(req) {
@@ -119,9 +123,9 @@ async function currentUser(req) {
   const [payload, sig] = raw.split('.');
   if (!payload || !sig || !same(sign(payload), sig)) return null;
   let s; try { s = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch (e) { return null; }
-  if (!s.x || s.x < Date.now()) return null;
+  if (!s.x || s.x < Date.now() || s.k) return null;  // s.k: a half-way sign-in pass, not a session
   const u = await store.get('users', s.e);
-  if (!u || u.disabled || u.hash.slice(0, 8) !== s.v) return null; // a password change signs everyone out
+  if (!u || u.disabled || sessionVersion(u) !== s.v) return null; // a password change signs everyone out
   return u;
 }
 function need(user, area) { if (!user) fail(401, 'Please sign in.'); if (!(ROLES[user.role] || { can: [] }).can.includes(area)) fail(403, 'Your role cannot do that.'); }
@@ -213,9 +217,79 @@ routes.login = async (req) => {
   const h = hashPassword(String(b.password || '').slice(0, 200), u ? u.salt : 'no-such-user').hash;
   const ok = u && !u.disabled && same(h, u.hash);
   if (!ok) fail(401, 'That email and password do not match.');
+  if (has2fa(u)) {
+    // Password right: now the code from their phone, within 5 minutes.
+    const pass = Buffer.from(JSON.stringify({ e: u.email, x: Date.now() + 5 * 60e3, v: sessionVersion(u), k: '2fa' })).toString('base64url');
+    return { ok: true, need_code: true, ticket: pass + '.' + sign(pass) };
+  }
   u.last_login = now();
   await store.set('users', email, u);
   return { ok: true, _cookie: sessionCookie(u), user: publicUser(u) };
+};
+
+// Second step of signing in: the 6-digit code, or a backup code.
+routes.login2 = async (req) => {
+  const b = await body(req, 5000);
+  const [pass, sig] = String(b.ticket || '').split('.');
+  if (!pass || !sig || !same(sign(pass), sig)) fail(401, 'Please sign in again.');
+  let t; try { t = JSON.parse(Buffer.from(pass, 'base64url').toString()); } catch (e) { fail(401, 'Please sign in again.'); }
+  if (t.k !== '2fa' || !t.x || t.x < Date.now()) fail(401, 'That took too long. Please sign in again.');
+  if ((await store.hit('otp:' + t.e, 900)) > 8 || (await store.hit('otp-ip:' + clientIp(req), 900)) > 30) fail(429, 'Too many tries. Please wait 15 minutes.');
+  const u = await store.get('users', t.e);
+  if (!u || u.disabled || !has2fa(u) || sessionVersion(u) !== t.v) fail(401, 'Please sign in again.');
+  const code = String(b.code || '').trim();
+  let ok = false;
+  if (/^\d[\d\s]{5,7}$/.test(code)) {
+    const st = twofa.check(twofa.open(u.totp.s, store.secret()), code, u.totp.last);
+    if (st >= 0) { u.totp.last = st; ok = true; }
+  } else if (code) {
+    const hsh = twofa.hashCode(code, u.email);
+    const i = (u.backup || []).findIndex(x => same(x, hsh));
+    if (i >= 0) { u.backup.splice(i, 1); ok = true; await log(u, 'team', u.name + ' signed in with a backup code (' + u.backup.length + ' left)'); }
+  }
+  if (!ok) fail(401, 'That code is not right. Check the time on your phone, or use a backup code.');
+  u.last_login = now();
+  await store.set('users', u.email, u);
+  return { ok: true, _cookie: sessionCookie(u), user: publicUser(u) };
+};
+
+// Setting up two-step sign-in (and moving it to a new phone, and new backup codes).
+routes.twofa = async (req, user) => {
+  if (!user) fail(401, 'Please sign in.');
+  const b = await body(req, 5000);
+  if ((await store.hit('2fa-setup:' + user.email, 900)) > 20) fail(429, 'Too many tries. Please wait 15 minutes.');
+  const pwOk = () => same(hashPassword(String(b.password || '').slice(0, 200), user.salt).hash, user.hash);
+  if (b.action === 'start') {
+    if (has2fa(user) && !pwOk()) fail(400, 'Your password is not right.');
+    const secret = twofa.newSecret();
+    user.totp_pending = twofa.seal(secret, store.secret());
+    await store.set('users', user.email, user);
+    return { uri: twofa.uri(secret, user.email), secret };
+  }
+  if (b.action === 'confirm') {
+    if (!user.totp_pending) fail(400, 'Please start again.');
+    const secret = twofa.open(user.totp_pending, store.secret());
+    const st = twofa.check(secret, b.code);
+    if (st < 0) fail(400, 'That code is not right. Type the 6 digits your app shows now.');
+    const codes = twofa.newBackupCodes(10);
+    const moved = has2fa(user);
+    user.totp = { s: user.totp_pending, on: true, v: crypto.randomBytes(3).toString('hex'), at: now(), last: st };
+    user.backup = codes.map(c => twofa.hashCode(c, user.email));
+    delete user.totp_pending;
+    await store.set('users', user.email, user);
+    await log(user, 'team', user.name + (moved ? ' moved two-step sign-in to a new phone' : ' turned on two-step sign-in'));
+    return { ok: true, codes, _cookie: sessionCookie(user), user: publicUser(user) };
+  }
+  if (b.action === 'codes') {
+    if (!has2fa(user)) fail(400, 'Two-step sign-in is not on.');
+    if (!pwOk()) fail(400, 'Your password is not right.');
+    const codes = twofa.newBackupCodes(10);
+    user.backup = codes.map(c => twofa.hashCode(c, user.email));
+    await store.set('users', user.email, user);
+    await log(user, 'team', user.name + ' made new backup codes');
+    return { ok: true, codes };
+  }
+  fail(400, 'Unknown action.');
 };
 routes.logout = async () => ({ ok: true, _cookie: COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (store.LOCAL ? '' : '; Secure') });
 
@@ -261,6 +335,11 @@ routes.users = async (req, user) => {
     }
     if (b.role && ROLES[b.role]) { if (u.email === user.email && b.role !== 'admin') fail(400, 'You cannot remove your own admin role.'); if (u.role !== b.role) await log(user, 'team', 'Changed ' + u.name + ' to ' + ROLES[b.role].label); u.role = b.role; }
     if (typeof b.disabled === 'boolean') { if (u.email === user.email) fail(400, 'You cannot switch off your own account.'); if (u.disabled !== b.disabled) await log(user, 'team', (b.disabled ? 'Switched off ' : 'Switched on ') + u.name); u.disabled = b.disabled; }
+    if (b.reset2fa) {
+      if (u.email === user.email) fail(400, 'Use Your account to move two-step sign-in to a new phone.');
+      delete u.totp; delete u.backup; delete u.totp_pending;
+      await log(user, 'team', 'Reset two-step sign-in for ' + u.name);
+    }
     let temp;
     if (b.reset) { temp = crypto.randomBytes(9).toString('base64url'); Object.assign(u, hashPassword(temp)); }
     await store.set('users', email, u);
@@ -567,6 +646,7 @@ async function handleAdmin(req, res) {
       if (!/json/.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'Send JSON.' });
     }
     const user = await currentUser(req).catch(() => null);
+    if (user && !has2fa(user) && !['me', 'logout', 'twofa', 'login', 'login2', 'setup'].includes(a)) return send(res, 403, { error: 'Please set up two-step sign-in first.', twofa_needed: true });
     const out = await fn(req, user);
     if (out && out._raw) return send(res, 200, out._raw);
     if (out && out._file) { res.statusCode = 200; res.setHeader('Content-Type', out._type); res.setHeader('Cache-Control', 'private, max-age=300'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', out._type === 'application/pdf' ? "default-src 'none'; frame-ancestors 'none'" : "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"); return res.end(out._file); }

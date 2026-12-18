@@ -47,7 +47,7 @@ export function Bookings({ view }) {
           <td><div class="who"><${Avatar} name=${b.name} size="sm" /><span><b>${b.name}</b><small>${b.phone}</small></span></div></td>
           <td>${fmtTime(b.time)}</td><td class="num">${b.guests || '–'}</td>
           <td class="muted" style="max-width:260px"><div class="ellipsis">${b.notes || ''}</div></td>
-          <td><span class="pill pill--outline">${b.source === 'website' ? 'Website' : b.source === 'walk-in' ? 'Walk-in' : 'Phone'}</span></td>
+          <td><span class="pill pill--outline">${b.source === 'eatapp' ? 'Eat App' : b.source === 'website' ? 'Website' : b.source === 'walk-in' ? 'Walk-in' : b.source === 'whatsapp' ? 'WhatsApp' : b.source === 'email' ? 'Email' : 'Phone'}</span></td>
           <td><${StatusPill} s=${b.status} /></td></tr>`)}`)}
       </tbody></table>
       ${list.length > shown.length && html`<p class="muted small" style="padding:10px 14px">Showing the first ${shown.length} of ${num(list.length)}. Use search to narrow down.</p>`}</div>`}
@@ -110,7 +110,7 @@ export function BookingDrawer({ id, onClose }) {
       <a class="btn" href=${'tel:' + b.phone.replace(/[^\d+]/g, '')}><${I} n="phone" />Call</a>
       ${b.email && html`<a class="btn" href=${'mailto:' + b.email}><${I} n="envelope-simple" />Email</a>`}
       <button class="btn btn--ghost btn--danger" style="margin-left:auto" onClick=${remove} aria-label="Delete booking"><${I} n="trash" /></button>`}>
-    <div class="row row--wrap"><${StatusPill} s=${b.status} /><span class="muted small">Requested ${ago(b.created)} ${b.source === 'website' ? 'on the website' : 'by ' + b.source}</span></div>
+    <div class="row row--wrap"><${StatusPill} s=${b.status} /><span class="muted small">Requested ${ago(b.created)} ${b.source === 'eatapp' ? 'online through Eat App' + (b.eatapp && b.eatapp.ref ? ' (ref ' + b.eatapp.ref + ')' : '') : b.source === 'website' ? 'on the website' : 'by ' + b.source}</span></div>
     <div class="facts">
       <div class="fact"><small>Date</small><b>${fmtDay(b.date)}</b></div>
       <div class="fact"><small>Time</small><b>${fmtTime(b.time)}</b></div>

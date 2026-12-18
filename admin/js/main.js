@@ -7,6 +7,7 @@ import { Pages, Media, SiteSettings, Menus } from './website.js';
 import { Editor } from './editor.js';
 import { Team, Account } from './team.js';
 import { ChangeLog } from './log.js';
+import { RequireSetup, CodeStep } from './twofa.js';
 
 /* ---------------- sign-in and first-time setup ---------------- */
 function Auth() {
@@ -15,15 +16,19 @@ function Auth() {
   const [f, setF] = useState({ name: '', email: '', password: '', code: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ticket, setTicket] = useState(null);
   const up = k => e => setF(Object.assign({}, f, { [k]: e.target.value }));
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr('');
     try {
-      await api(setup ? 'setup' : 'login', { body: f });
-      setState({ me: await api('me') });
+      const d = await api(setup ? 'setup' : 'login', { body: f });
+      if (d.need_code) { setTicket(d.ticket); setF(Object.assign({}, f, { password: '' })); }
+      else setState({ me: await api('me') });
     } catch (x) { setErr(x.message); }
     setBusy(false);
   }
+  if (ticket) return html`<div class="auth"><div class="auth__art"><p>The words, pictures and bookings for The Talisman, in one place.</p></div>
+    <div class="auth__form"><${CodeStep} ticket=${ticket} onBack=${() => setTicket(null)} /></div></div>`;
   return html`<div class="auth">
     <div class="auth__art"><p>The words, pictures and bookings for The Talisman, in one place.</p></div>
     <div class="auth__form"><form class="auth__box" onSubmit=${submit}>
@@ -218,6 +223,7 @@ function Root() {
   if (!s.me) return html`<div style="display:grid;place-items:center;height:100vh"><img src="/assets/img/logo.png" alt="Loading" style="width:64px;opacity:.5" /></div>`;
   if (s.me.error) return html`<div class="auth__form" style="min-height:100vh"><div class="auth__box"><div class="err">${s.me.error}</div></div></div>`;
   if (!s.me.user) return html`<${Auth} /><${Toasts} />`;
+  if (!s.me.user.twofa) return html`<${RequireSetup} /><${Toasts} />`;
   return html`<${Shell} />`;
 }
 
