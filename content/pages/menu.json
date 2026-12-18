@@ -14,21 +14,30 @@
     },
     "main_menu_title": "Main Menu",
     "main_menu_text": "Our classic lunch & dinner menu, with dishes blending cuisines from around the world.",
-    "main_menu_button_label": "See the menu",
+    "main_menu_button_label": {
+      "label": "See the menu",
+      "href": "#tab-main"
+    },
     "breakfast_image": {
       "src": "/assets/img/fresh-organic-home-grown-many-of-talisman-s-ingredients-are-.jpg",
       "alt": "Eggs Benedict with crispy bacon, pancakes and coffee laid out for breakfast at Talisman"
     },
     "breakfast_title": "Breakfast",
     "breakfast_text": "Saturdays and Sundays, between 8am and 11am.",
-    "breakfast_button_label": "See the menu",
+    "breakfast_button_label": {
+      "label": "See the menu",
+      "href": "#tab-breakfast"
+    },
     "afternoon_tea_image": {
       "src": "/assets/img/afternoon-tea-dec.jpg",
       "alt": "A tiered stand of tartlets, crème brûlée and meringues for afternoon tea at Talisman"
     },
     "afternoon_tea_title": "Afternoon Tea",
     "afternoon_tea_text": "Freshly baked scones, finger sandwiches, and locally-grown artisanal tea. Book a day in advance.",
-    "afternoon_tea_button_label": "See the menu"
+    "afternoon_tea_button_label": {
+      "label": "See the menu",
+      "href": "#tab-tea"
+    }
   },
   "farmers": {
     "image": {
@@ -56,31 +65,15 @@
     "small_label": "Afternoon Tea",
     "heading": "Afternoons,\n*surrounded by greenery.*",
     "text": "The greenery at The Talisman offers a welcome escape from the pace of the city, with spaces that flow effortlessly from indoors to outdoors.",
-    "button_label": "See the menu"
+    "button_label": {
+      "label": "See the menu",
+      "href": "#tab-tea"
+    }
   },
   "layout": [
     {
       "key": "food",
       "hidden": false
-    },
-    {
-      "id": "sw2uul",
-      "type": "split",
-      "data": {
-        "eyebrow": "From the garden",
-        "heading": "A new heading\n*in two lines.*",
-        "text": "Write a few sentences here. Keep it short and specific, the way the rest of the site reads.",
-        "button": {
-          "label": "See the menus",
-          "href": "menu.html"
-        },
-        "image": {
-          "src": "/assets/img/story-guest-cocktail.jpg",
-          "alt": "A guest laughing over cocktails at Talisman"
-        },
-        "side": "right",
-        "background": "paper"
-      }
     },
     {
       "id": "sy9zgs",
@@ -109,22 +102,6 @@
     },
     {
       "key": "afternoon-tea"
-    },
-    {
-      "id": "sbwipm",
-      "type": "banner",
-      "data": {
-        "image": {
-          "src": "/assets/img/evening-lamplight.jpg",
-          "alt": "Friends dining by lamplight in the Talisman garden"
-        },
-        "heading": "Evenings in\n*the garden.*",
-        "text": "",
-        "button": {
-          "label": "",
-          "href": ""
-        }
-      }
     }
   ]
 }
