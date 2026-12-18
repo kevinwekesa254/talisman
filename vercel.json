@@ -441,12 +441,12 @@
       "permanent": true
     },
     {
-      "source": "/:year(\\d{4})/:rest*",
+      "source": "/(\\d{4})/(.*)",
       "destination": "/",
       "permanent": true
     },
     {
-      "source": "/feed/:rest*",
+      "source": "/feed(/.*)?",
       "destination": "/",
       "permanent": true
     }
