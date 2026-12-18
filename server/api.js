@@ -94,7 +94,16 @@ function hashPassword(pw, salt) {
   salt = salt || crypto.randomBytes(16).toString('hex');
   return { salt, hash: crypto.scryptSync(String(pw), salt, 32).toString('hex') };
 }
-function publicUser(u) { return u && { email: u.email, name: u.name, role: u.role, created: u.created, last_login: u.last_login, disabled: !!u.disabled, can: (ROLES[u.role] || {}).can || [] }; }
+// The owner (the first account ever made, or one marked as owner) can never be
+// demoted, switched off, removed, renamed or have their password reset by anyone else.
+function ownerOf(users) {
+  const list = Object.values(users || {});
+  const marked = list.find(u => u.owner);
+  if (marked) return marked.email;
+  const first = list.sort((a, b) => String(a.created || '').localeCompare(String(b.created || '')))[0];
+  return first ? first.email : null;
+}
+function publicUser(u, owner) { return u && { email: u.email, name: u.name, role: u.role, created: u.created, last_login: u.last_login, disabled: !!u.disabled, owner: !!owner && u.email === owner, can: (ROLES[u.role] || {}).can || [] }; }
 
 // __Host- cookies are only accepted over HTTPS, for this exact host, on every path.
 const COOKIE = store.LOCAL ? 'tal_admin' : '__Host-tal_admin';
@@ -177,7 +186,7 @@ const routes = {};
 routes.me = async (req, user) => {
   const users = await store.all('users').catch(() => ({}));
   return {
-    user: publicUser(user), roles: Object.fromEntries(Object.entries(ROLES).map(([k, v]) => [k, v.label])),
+    user: publicUser(user, ownerOf(users)), roles: Object.fromEntries(Object.entries(ROLES).map(([k, v]) => [k, v.label])),
     setup: { needsOwner: !Object.keys(users).length, local: store.LOCAL, database: store.READY, database_live: store.REMOTE, files: files.READY, files_live: files.USE_GITHUB, videos: VIDEO_ON || (store.LOCAL && !files.USE_GITHUB), secret: !!store.secret(), code: !!process.env.ADMIN_SETUP_CODE }
   };
 };
@@ -190,7 +199,7 @@ routes.setup = async (req) => {
   if (!store.secret()) fail(503, 'SESSION_SECRET is missing.');
   const email = clean(b.email, 120).toLowerCase();
   if (!EMAIL_RE.test(email) || String(b.password || '').length < MIN_PASSWORD) fail(400, 'Use a real email and a password of at least ' + MIN_PASSWORD + ' characters.');
-  const u = Object.assign({ email, name: clean(b.name, 60) || email, role: 'admin', created: now() }, hashPassword(b.password));
+  const u = Object.assign({ email, name: clean(b.name, 60) || email, role: 'admin', owner: true, created: now() }, hashPassword(b.password));
   await store.set('users', email, u);
   return { ok: true, _cookie: sessionCookie(u), user: publicUser(u) };
 };
@@ -208,7 +217,7 @@ routes.login = async (req) => {
   await store.set('users', email, u);
   return { ok: true, _cookie: sessionCookie(u), user: publicUser(u) };
 };
-routes.logout = async () => ({ ok: true, _cookie: COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' });
+routes.logout = async () => ({ ok: true, _cookie: COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (store.LOCAL ? '' : '; Secure') });
 
 routes.password = async (req, user) => {
   if (!user) fail(401, 'Please sign in.');
@@ -225,7 +234,9 @@ routes.password = async (req, user) => {
 /* team */
 routes.users = async (req, user) => {
   need(user, 'team');
-  if (req.method === 'GET') return { users: Object.values(await store.all('users')).map(publicUser) };
+  const everyone = await store.all('users');
+  const owner = ownerOf(everyone);
+  if (req.method === 'GET') return { users: Object.values(everyone).map(u => publicUser(u, owner)) };
   const b = await body(req);
   const email = clean(b.email, 120).toLowerCase();
   if (req.method === 'POST') {
@@ -236,20 +247,28 @@ routes.users = async (req, user) => {
     const u = Object.assign({ email, name: clean(b.name, 60) || email, role: b.role, created: now(), invited_by: user.name }, hashPassword(temp));
     await store.set('users', email, u);
     await log(user, 'team', 'Added ' + u.name + ' as ' + ROLES[b.role].label);
-    return { user: publicUser(u), password: temp };
+    return { user: publicUser(u, owner), password: temp };
   }
   const u = await store.get('users', email);
   if (!u) fail(404, 'No such person.');
+  const isOwner = u.email === owner, byOwner = user.email === owner;
+  if (isOwner && !byOwner) fail(403, u.name + ' owns this admin. Only they can change their own account.');
   if (req.method === 'PATCH') {
+    if (typeof b.name === 'string') {
+      const name = clean(b.name, 60);
+      if (!name) fail(400, 'Please enter a name.');
+      if (name !== u.name) { await log(user, 'team', 'Renamed ' + u.name + ' to ' + name); u.name = name; }
+    }
     if (b.role && ROLES[b.role]) { if (u.email === user.email && b.role !== 'admin') fail(400, 'You cannot remove your own admin role.'); if (u.role !== b.role) await log(user, 'team', 'Changed ' + u.name + ' to ' + ROLES[b.role].label); u.role = b.role; }
     if (typeof b.disabled === 'boolean') { if (u.email === user.email) fail(400, 'You cannot switch off your own account.'); if (u.disabled !== b.disabled) await log(user, 'team', (b.disabled ? 'Switched off ' : 'Switched on ') + u.name); u.disabled = b.disabled; }
     let temp;
     if (b.reset) { temp = crypto.randomBytes(9).toString('base64url'); Object.assign(u, hashPassword(temp)); }
     await store.set('users', email, u);
-    return { user: publicUser(u), password: temp };
+    return { user: publicUser(u, owner), password: temp };
   }
   if (req.method === 'DELETE') {
     if (u.email === user.email) fail(400, 'You cannot delete your own account.');
+    if (isOwner) fail(403, 'The owner’s account cannot be removed.');
     await store.del('users', email);
     await log(user, 'team', 'Removed ' + u.name);
     return { ok: true };

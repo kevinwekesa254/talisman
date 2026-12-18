@@ -19,6 +19,8 @@ export function Team() {
   const [users, setUsers] = useState(null);
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState(null);
+  const [renaming, setRenaming] = useState(null);
+  const meOwner = s.me.user.owner;
   const refresh = () => api('users').then(d => setUsers(d.users.sort((a, b) => (a.created < b.created ? -1 : 1))));
   useEffect(() => { refresh(); }, []);
   async function patch(u, p, msg) {
@@ -32,19 +34,29 @@ export function Team() {
   return html`<div class="card"><div class="card__head"><h3><${I} n="user-gear" />Team</h3><button class="btn btn--primary" onClick=${() => setAdding(true)}><${I} n="user-plus" />Add someone</button></div>
     ${shown && html`<div style="padding:12px 20px 0"><${Password} value=${shown.password} /></div>`}
     ${!users ? html`<${Skeleton} rows=${3} />` : html`<div class="table-wrap"><table class="t"><thead><tr><th>Person</th><th>Role</th><th>Last signed in</th><th></th></tr></thead>
-      <tbody>${users.map(u => html`<tr style="cursor:default">
-        <td><div class="who"><${Avatar} name=${u.name} size="sm" /><span><b>${u.name}${u.email === s.me.user.email ? ' (you)' : ''}</b><small>${u.email}</small></span></div></td>
-        <td><select class="select" style="width:auto;height:34px" value=${u.role} onChange=${e => patch(u, { role: e.target.value }, 'Role changed')}>${Object.entries(s.me.roles).map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>
+      <tbody>${users.map(u => { const locked = u.owner && !meOwner; const self = u.email === s.me.user.email; return html`<tr style="cursor:default">
+        <td><div class="who"><${Avatar} name=${u.name} size="sm" /><span><b>${u.name}${self ? ' (you)' : ''}${u.owner && html` <span class="pill pill--accent" style="margin-left:6px;font-size:11.5px;padding:1px 8px" title="The owner can never be removed or demoted by anyone else."><${I} n="crown-simple" />Owner</span>`}</b><small>${u.email}</small></span></div></td>
+        <td>${locked || (u.owner && self) ? html`<span class="pill">${s.me.roles[u.role]}</span>` : html`<select class="select" style="width:auto;height:34px" value=${u.role} onChange=${e => patch(u, { role: e.target.value }, 'Role changed')}>${Object.entries(s.me.roles).map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>`}
           ${u.disabled && html` <span class="pill pill--red">Switched off</span>`}</td>
         <td class="muted">${u.last_login ? ago(u.last_login) : 'Never'}</td>
-        <td class="num">${u.email !== s.me.user.email && html`<span class="row" style="justify-content:flex-end;gap:4px">
+        <td class="num">${!locked && html`<span class="row" style="justify-content:flex-end;gap:4px">
+          <button class="btn btn--xs" onClick=${() => setRenaming(u)}><${I} n="pencil-simple" />Rename</button>
+          ${!self && html`
           <button class="btn btn--xs" onClick=${() => patch(u, { reset: true })}><${I} n="key" />New password</button>
           <button class="btn btn--xs" onClick=${() => patch(u, { disabled: !u.disabled }, u.disabled ? 'Switched on' : 'Switched off')}>${u.disabled ? 'Switch on' : 'Switch off'}</button>
-          <button class="btn btn--xs btn--ghost btn--danger" aria-label="Remove" onClick=${() => del(u)}><${I} n="trash" /></button></span>`}</td></tr>`)}</tbody></table></div>`}
+          ${!u.owner && html`<button class="btn btn--xs btn--ghost btn--danger" aria-label="Remove" onClick=${() => del(u)}><${I} n="trash" /></button>`}`}</span>`}</td></tr>`; })}</tbody></table></div>`}
   </div>
   <div class="card"><div class="card__head"><h3><${I} n="shield-check" />What each role can do</h3></div><div class="card__body"><dl class="kv" style="grid-template-columns:150px 1fr">
     ${Object.entries(s.me.roles).map(([k, l]) => html`<dt><b style="color:var(--ink);font-weight:550">${l}</b></dt><dd class="muted">${ROLE_TEXT[k]}</dd>`)}</dl></div></div>
+  ${renaming && html`<${Rename} person=${renaming} onClose=${() => setRenaming(null)} onSave=${async name => { await patch(renaming, { name }, 'Name changed'); setRenaming(null); if (renaming.email === s.me.user.email) setState({ me: await api('me') }); }} />`}
   ${adding && html`<${AddPerson} roles=${s.me.roles} onClose=${() => setAdding(false)} onDone=${(u, pw) => { setAdding(false); setShown({ name: u.name, password: pw }); refresh(); }} />`}`;
+}
+
+function Rename({ person, onClose, onSave }) {
+  const [name, setName] = useState(person.name);
+  return html`<${Modal} title=${'Rename ' + person.name} onClose=${onClose} width=${440} foot=${html`<button class="btn" onClick=${onClose}>Cancel</button><button class="btn btn--primary" style="margin-left:auto" disabled=${!name.trim()} onClick=${() => onSave(name.trim())}>Save name</button>`}>
+    <${Field} label="Name" hint="Shown in the admin and on the changes they save from now on."><input class="input" value=${name} maxlength="60" onInput=${e => setName(e.target.value)} onKeyDown=${e => e.key === 'Enter' && name.trim() && onSave(name.trim())} ref=${el => el && !el._f && (el._f = 1, setTimeout(() => el.select()))} /></${Field}>
+  </${Modal}>`;
 }
 
 function AddPerson({ roles, onClose, onDone }) {
