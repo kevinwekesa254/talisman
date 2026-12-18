@@ -537,15 +537,39 @@
       window.clearTimeout(toast._t);
       toast._t = window.setTimeout(function () { toast.textContent = ''; }, 3200);
     }
+    /* The share sheet only on phones and tablets. On computers (Windows in
+       particular) it opens a dark system panel that flashes and closes, so
+       there we copy the link instead. */
+    var ua = navigator.userAgent || '';
+    var isMobile = (navigator.userAgentData && navigator.userAgentData.mobile) ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+      (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);  // iPadOS
+    function copied() { say('Map link copied. Paste it into a message.'); }
+    function copyOldWay() {
+      var t = document.createElement('textarea');
+      t.value = place; t.setAttribute('readonly', '');
+      t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove();
+      if (ok) copied(); else window.open(place, '_blank', 'noopener');
+    }
+    function copyLink() {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(place).then(copied, copyOldWay);
+      } else {
+        copyOldWay();
+      }
+    }
     if (shareBtn) shareBtn.addEventListener('click', function () {
       var data = { title: 'The Talisman, Karen', text: 'The Talisman, Ngong Road, Karen, Nairobi', url: place };
-      if (navigator.share) {
-        navigator.share(data).catch(function () {});
-      } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(place).then(function () { say('Map link copied'); },
-          function () { window.open(place, '_blank', 'noopener'); });
+      if (isMobile && navigator.share) {
+        navigator.share(data).catch(function (e) {
+          if (!e || e.name !== 'AbortError') copyLink();  // cancelled = do nothing
+        });
       } else {
-        window.open(place, '_blank', 'noopener');
+        copyLink();
       }
     });
 
