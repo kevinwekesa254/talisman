@@ -60,7 +60,46 @@
   },
   "layout": [
     {
-      "key": "food"
+      "key": "food",
+      "hidden": false
+    },
+    {
+      "id": "sw2uul",
+      "type": "split",
+      "data": {
+        "eyebrow": "From the garden",
+        "heading": "A new heading\n*in two lines.*",
+        "text": "Write a few sentences here. Keep it short and specific, the way the rest of the site reads.",
+        "button": {
+          "label": "See the menus",
+          "href": "menu.html"
+        },
+        "image": {
+          "src": "/assets/img/story-guest-cocktail.jpg",
+          "alt": "A guest laughing over cocktails at Talisman"
+        },
+        "side": "right",
+        "background": "paper"
+      }
+    },
+    {
+      "id": "sy9zgs",
+      "type": "split",
+      "data": {
+        "eyebrow": "From the garden",
+        "heading": "A new heading\n*in two lines.*",
+        "text": "Write a few sentences here. Keep it short and specific, the way the rest of the site reads.",
+        "button": {
+          "label": "See the menus",
+          "href": "menu.html"
+        },
+        "image": {
+          "src": "/assets/img/story-guest-cocktail.jpg",
+          "alt": "A guest laughing over cocktails at Talisman"
+        },
+        "side": "right",
+        "background": "paper"
+      }
     },
     {
       "key": "farmers"
@@ -70,6 +109,22 @@
     },
     {
       "key": "afternoon-tea"
+    },
+    {
+      "id": "sbwipm",
+      "type": "banner",
+      "data": {
+        "image": {
+          "src": "/assets/img/evening-lamplight.jpg",
+          "alt": "Friends dining by lamplight in the Talisman garden"
+        },
+        "heading": "Evenings in\n*the garden.*",
+        "text": "",
+        "button": {
+          "label": "",
+          "href": ""
+        }
+      }
     }
   ]
 }
