@@ -49,6 +49,12 @@
     "button": {
       "label": "See the Drinks menus",
       "href": "menu.html"
+    },
+    "_el": {
+      "added": [],
+      "removed": [
+        "button"
+      ]
     }
   },
   "layout": [
