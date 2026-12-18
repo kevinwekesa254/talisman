@@ -8,8 +8,9 @@ const S = window.TalismanSections;
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const PAGE_LINKS = ['index.html', 'index.html#visit', 'index.html#about', 'index.html#food', 'menu.html', 'menu.html#afternoon-tea', 'beverages.html', 'beverages.html#bar',
-  'events.html', 'events.html#art', 'events.html#music', 'events.html#nights', 'our-story.html', 'privacy.html', 'terms.html', 'https://eatapp.co/reserve/the-talisman'];
-export const LINK_HINT = 'Pick a page from the list, a part of a page (index.html#visit), a full web address, or tel:+254… / mailto:… for a phone number or email.';
+  'events.html', 'events.html#art', 'events.html#music', 'events.html#nights', 'our-story.html', 'privacy.html', 'terms.html', 'https://eatapp.co/reserve/the-talisman',
+  '#tab-main', '#tab-breakfast', '#tab-tea', '#tab-cocktails', '#tab-wine', '#tab-coffee'];
+export const LINK_HINT = 'Pick a page from the list, a part of a page (index.html#visit), a full web address, or tel:+254… / mailto:… for a phone number or email. On the Menu and Beverages pages, #tab-main, #tab-breakfast, #tab-tea, #tab-cocktails, #tab-wine or #tab-coffee opens that menu.';
 
 /* ---- paths: "about.heading", "about.milestones.2.title", "@s1a2b.items.0.image" ---- */
 function locate(content, path, create) {

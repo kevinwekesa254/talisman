@@ -202,7 +202,10 @@ function withDefaults(content, p, site) {
   };
   for (const s of cms().lib.readSchema(p.file).sections) {
     const v = c[s.key] && typeof c[s.key] === 'object' ? c[s.key] : (c[s.key] = {});
-    s.fields.forEach(f => { if (v[f.key] === undefined && f.value != null) v[f.key] = cur(f.value); });
+    s.fields.forEach(f => {
+      if (f.type === 'link' && typeof v[f.key] === 'string') v[f.key] = { label: v[f.key], href: f.value && f.value.href || '' }; // was a text-only button
+      if (v[f.key] === undefined && f.value != null) v[f.key] = cur(f.value);
+    });
     s.lists.forEach(l => { if (v[l.key] === undefined) v[l.key] = cur(l.value); });
   }
   return c;

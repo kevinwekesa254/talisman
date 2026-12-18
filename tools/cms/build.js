@@ -244,6 +244,7 @@ function applyField($, el, type, v, o, pathName) {
   if (v === undefined || v === null) return;
   if (type === 'image') return applyImage($, el, v, o);
   if (type === 'link') {
+    if (typeof v === 'string') v = { label: v, href: '' }; // saved when this was a text-only button
     $el.html(textToHtml(v.label));
     if (v.href) {
       const u = safeUrl(v.href) || '#';
@@ -382,6 +383,7 @@ function renderPage(page, content, site, menus, opts) {
     const m = menus[id.replace('tab-', '')];
     if (!m) return;
     if (m.pdf) $('#' + id).attr('data-pdf', m.pdf);
+    if (m.title && String(m.title).trim()) $('#' + id).html(escapeHtml(String(m.title).trim())).attr('data-title', String(m.title).trim());
     if (m.pages) $('#' + id).attr('data-pages', m.pages.map(p => p.image).filter(Boolean).join(','));
   });
 

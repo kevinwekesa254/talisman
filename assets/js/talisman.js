@@ -357,7 +357,13 @@
     /* Cards elsewhere on the page open the viewer already on their own tab. */
     $$('[data-menu-tab]').forEach(function (link) {
       link.addEventListener('click', function (e) {
-        var tab = $('#' + link.getAttribute('data-menu-tab'), viewer);
+        var id = link.getAttribute('data-menu-tab');
+        var href = link.getAttribute('href') || '';
+        // Pointed at another page from the admin: an ordinary link.
+        if (href && href.charAt(0) !== '#') return;
+        // Pointed at another menu on this page (#tab-wine): open that one.
+        if (/^#tab-/.test(href) && $(href, viewer)) id = href.slice(1);
+        var tab = $('#' + id, viewer);
         if (!tab) return;
         e.preventDefault();
         select(tab);

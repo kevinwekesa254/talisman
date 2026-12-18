@@ -229,6 +229,7 @@ export function HeaderFooter() {
 }
 
 /* ---------------- menus ---------------- */
+const TAB_NAMES = { main: 'Main Menu', breakfast: 'Breakfast', tea: 'Afternoon Tea', cocktails: 'Cocktails', wine: 'Wine', coffee: 'Coffee' };
 const MENUS = [['main', 'Main menu'], ['breakfast', 'Breakfast'], ['tea', 'Afternoon tea'], ['coffee', 'Coffee'], ['wine', 'Wine list'], ['cocktails', 'Cocktails']];
 export function Menus() {
   const s = useApp();
@@ -244,6 +245,7 @@ export function Menus() {
   <div class="pagegrid" style="padding:0;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">${MENUS.map(([k, label]) => {
     const m = d[k] || { pdf: '', pages: [] };
     return html`<div class="card"><div class="card__head"><h3><${I} n="book-open-text" />${label}</h3></div><div class="card__body stack">
+      <${Field} label="Name on the menu tab" hint="The tab guests click to switch menus."><input class="input" value=${m.title || ''} placeholder=${TAB_NAMES[k]} onInput=${e => setMenu(k, { title: e.target.value })} /></${Field}>
       <div class="imgfield"><span class="ph-box"><${I} n="file-pdf" /></span><div class="grow"><div class="name ellipsis">${m.pdf ? m.pdf.split('/').pop() : 'No PDF'}</div>
         <div class="row" style="gap:6px;margin-top:6px">${m.pdf && html`<a class="btn btn--xs" href=${m.pdf} target="_blank" rel="noopener">Open</a>`}
         <label class="btn btn--xs"><${I} n="upload-simple" />Upload new PDF<input type="file" hidden accept="application/pdf" onChange=${e => e.target.files[0] && pdf(k, e.target.files[0])} /></label>
