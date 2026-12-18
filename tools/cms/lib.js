@@ -77,7 +77,7 @@ function htmlToText(html) {
     .replace(/<br\s*\/?>\s*/gi, '\n')
     .replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, '*$2*')
     .replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, '**$2**')
-    .replace(/<a href="([^"]*)">([\s\S]*?)<\/a>/gi, '[$2]($1)');
+    .replace(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)');
   if (/<[a-z\/!]/i.test(out)) ok = false;
   out = decode(out).split('\n').map(function (l) { return l.trim(); }).join('\n').trim();
   return ok ? out : null;
@@ -85,7 +85,7 @@ function htmlToText(html) {
 
 function textToHtml(text) {
   return escapeHtml(String(text == null ? '' : text).trim())
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, h) { return '<a href="' + safeUrl(h).replace(/"/g, '&quot;') + '">' + t + '</a>'; })
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, h) { var u = safeUrl(h); return '<a href="' + u.replace(/"/g, '&quot;') + '"' + (/^https?:/i.test(u) ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>'; })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\r?\n/g, '<br>');
@@ -109,7 +109,7 @@ function readField($, el) {
     var $src = $el.parent('picture').find('source[srcset]').first();
     if ($src.length) { f.mobile = true; f.value.mobile_src = $src.attr('srcset'); }
   } else if (type === 'link') {
-    f.value = { label: htmlToText($el.html()) || '', href: $el.attr('href') || '' };
+    f.value = { label: htmlToText($el.html()) || '', href: decode($el.attr('href') || '') };
   } else if (type === 'label') {
     f.value = htmlToText($el.html()) || '';
   } else {
@@ -134,7 +134,8 @@ function readSchema(file) {
       var l = { key: $(list).attr('data-cms-list'), label: $(list).attr('data-cms-label'), item: $(list).attr('data-cms-item') || 'Item', fields: [], value: [] };
       items.forEach(function (item, n) {
         var row = {};
-        $(item).find('[data-cms]').each(function (k, el) {
+        // An item can itself be the field (a list of buttons).
+        $(item).find('[data-cms]').addBack('[data-cms]').each(function (k, el) {
           var f = readField($, el);
           if (n === 0) l.fields.push(f);
           row[f.key] = f.value;

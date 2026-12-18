@@ -3,7 +3,7 @@ import { html, render, useState, useEffect, useRef, api, state, setState, useApp
 import { Dashboard } from './dashboard.js';
 import { Bookings, BookingDrawer } from './bookings.js';
 import { Customers } from './customers.js';
-import { Pages, Media, SiteSettings, Menus } from './website.js';
+import { Pages, Media, SiteSettings, Menus, HeaderFooter } from './website.js';
 import { Editor } from './editor.js';
 import { Team, Account } from './team.js';
 import { ChangeLog } from './log.js';
@@ -57,7 +57,8 @@ const NAV = [
     { to: '/pages', icon: 'browsers', label: 'Pages', area: 'website' },
     { to: '/media', icon: 'images', label: 'Pictures & videos', area: 'website' },
     { to: '/menus', icon: 'book-open-text', label: 'Menus', area: 'website' },
-    { to: '/site', icon: 'clock', label: 'Contact and hours', area: 'website' }
+    { to: '/site', icon: 'clock', label: 'Contact and hours', area: 'website' },
+    { to: '/chrome', icon: 'layout', label: 'Menu bar and footer', area: 'website' }
   ] },
   { group: 'Settings', items: [
     { to: '/team', icon: 'user-gear', label: 'Team', area: 'team' },
@@ -163,10 +164,10 @@ function CommandK({ onClose }) {
 }
 
 /* ---------------- routes ---------------- */
-const TITLES = { '/': 'Dashboard', bookings: 'Bookings', customers: 'Customers', pages: 'Pages', media: 'Pictures and videos', menus: 'Menus', site: 'Contact and hours', team: 'Team', log: 'Change log', account: 'Your account' };
+const TITLES = { '/': 'Dashboard', bookings: 'Bookings', customers: 'Customers', pages: 'Pages', media: 'Pictures and videos', menus: 'Menus', site: 'Contact and hours', chrome: 'Menu bar and footer', team: 'Team', log: 'Change log', account: 'Your account' };
 function routeView(r) {
   const [, a, b] = r.split('/');
-  const need = { bookings: 'bookings', customers: 'customers', pages: 'website', media: 'website', menus: 'website', site: 'website', edit: 'website', team: 'team', log: 'team' }[a];
+  const need = { bookings: 'bookings', customers: 'customers', pages: 'website', media: 'website', menus: 'website', site: 'website', chrome: 'website', edit: 'website', team: 'team', log: 'team' }[a];
   if (need && !can(need)) return html`<div class="card"><${Empty2} /></div>`;
   switch (a || '') {
     case '': return html`<${Dashboard} />`;
@@ -176,6 +177,7 @@ function routeView(r) {
     case 'media': return html`<${Media} />`;
     case 'menus': return html`<${Menus} />`;
     case 'site': return html`<${SiteSettings} />`;
+    case 'chrome': return html`<${HeaderFooter} />`;
     case 'team': return html`<${Team} />`;
     case 'log': return html`<${ChangeLog} />`;
     case 'account': return html`<${Account} />`;

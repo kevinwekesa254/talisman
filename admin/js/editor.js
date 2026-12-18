@@ -7,7 +7,9 @@ import { ImageField } from './website.js';
 const S = window.TalismanSections;
 const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const PAGE_LINKS = ['index.html', 'index.html#visit', 'menu.html', 'beverages.html', 'events.html', 'our-story.html', 'privacy.html', 'terms.html'];
+export const PAGE_LINKS = ['index.html', 'index.html#visit', 'index.html#about', 'index.html#food', 'menu.html', 'menu.html#afternoon-tea', 'beverages.html', 'beverages.html#bar',
+  'events.html', 'events.html#art', 'events.html#music', 'events.html#nights', 'our-story.html', 'privacy.html', 'terms.html', 'https://eatapp.co/reserve/the-talisman'];
+export const LINK_HINT = 'Pick a page from the list, a part of a page (index.html#visit), a full web address, or tel:+254… / mailto:… for a phone number or email.';
 
 /* ---- paths: "about.heading", "about.milestones.2.title", "@s1a2b.items.0.image" ---- */
 function locate(content, path, create) {
@@ -57,7 +59,7 @@ function LinkField({ label, value, onChange, focus }) {
   return html`<div class=${'group' + (focus ? ' is-focus' : '')} style=${focus ? 'border-color:var(--accent)' : ''}><div class="group__head"><${I} n="cursor-click" />${label}</div><div class="group__body">
     <div class="field"><label>Button text</label><input class="input" ref=${ref} value=${v.label || ''} onInput=${e => onChange(Object.assign({}, v, { label: e.target.value }))} /></div>
     <div class="field"><label>Goes to</label><input class="input" list="tal-pages" value=${v.href || ''} onInput=${e => onChange(Object.assign({}, v, { href: e.target.value }))} />
-      <p class="hint">A page such as menu.html, or a full web address.</p></div></div></div>`;
+      <p class="hint">${LINK_HINT}</p></div></div></div>`;
 }
 function SelectField({ label, value, options, onChange }) {
   return html`<div class="field"><label>${label}</label><div class="seg" style="justify-self:start;flex-wrap:wrap">${options.map(([k, l]) => html`<button class=${value === k ? 'is-on' : ''} onClick=${() => onChange(k)}>${l}</button>`)}</div></div>`;

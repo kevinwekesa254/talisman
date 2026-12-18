@@ -182,6 +182,31 @@ function schemaFor(p) {
     rich: s.rich.map(r => ({ key: r.key, label: r.label }))
   }));
 }
+// Fields added to a page after its content was first saved: start them with
+// what the page shows today, so the editor never opens them empty.
+function withDefaults(content, p, site) {
+  if (!content || typeof content !== 'object') return content;
+  const c = JSON.parse(JSON.stringify(content));
+  // The page's own text holds the original contact details; show the current ones.
+  const T = cms().b.TEMPLATE_SITE, s = site || {};
+  const tel = x => 'tel:' + String(x).replace(/[^\d+]/g, '');
+  const cur = x => {
+    if (typeof x === 'string') {
+      if (s.phone) x = x.split(tel(T.phone)).join(tel(s.phone)).split(T.phone).join(s.phone);
+      if (s.email) x = x.split(T.email).join(s.email);
+      return x;
+    }
+    if (Array.isArray(x)) return x.map(cur);
+    if (x && typeof x === 'object') { const o = {}; for (const k in x) o[k] = cur(x[k]); return o; }
+    return x;
+  };
+  for (const s of cms().lib.readSchema(p.file).sections) {
+    const v = c[s.key] && typeof c[s.key] === 'object' ? c[s.key] : (c[s.key] = {});
+    s.fields.forEach(f => { if (v[f.key] === undefined && f.value != null) v[f.key] = cur(f.value); });
+    s.lists.forEach(l => { if (v[l.key] === undefined) v[l.key] = cur(l.value); });
+  }
+  return c;
+}
 async function readJsonFile(p, fallback) { const t = await files.read(p); try { return t ? JSON.parse(t) : fallback; } catch (e) { return fallback; } }
 
 /* ------------------------------------------------------------ handlers */
@@ -461,7 +486,8 @@ routes.page = async (req, user) => {
   if (req.method === 'GET') {
     const published = await readJsonFile(filePath, {});
     const draft = await store.get('drafts', 'page:' + p.name);
-    return { page: { name: p.name, label: p.label, file: p.file }, published, draft: draft && draft.content, draft_at: draft && draft.at, draft_by: draft && draft.by, schema: schemaFor(p) };
+    const site = await readJsonFile('content/site.json', {});
+    return { page: { name: p.name, label: p.label, file: p.file }, published: withDefaults(published, p, site), draft: draft && withDefaults(draft.content, p, site), draft_at: draft && draft.at, draft_by: draft && draft.by, schema: schemaFor(p) };
   }
   const b = await body(req);
   if (b.action === 'draft') { await store.set('drafts', 'page:' + p.name, { at: now(), by: user.name, content: b.content }); return { ok: true, at: now() }; }
@@ -490,11 +516,11 @@ routes.settings = async (req, user) => {
   const q = query(req);
   const which = q.file === 'menus' ? 'menus' : 'site';
   const p = 'content/' + which + '.json';
-  if (req.method === 'GET') return { data: await readJsonFile(p, which === 'site' ? cms().b.DEFAULT_SITE : {}) };
+  if (req.method === 'GET') { const d = await readJsonFile(p, which === 'site' ? cms().b.DEFAULT_SITE : {}); return { data: which === 'site' ? Object.assign({}, cms().b.DEFAULT_SITE, d) : d }; }
   const b = await body(req, 500000);
   if (!b.data || typeof b.data !== 'object' || Array.isArray(b.data) || !Object.keys(b.data).length) fail(400, 'Nothing to save.');
-  await files.write(p, JSON.stringify(b.data, null, 2) + '\n', 'Update ' + (which === 'site' ? 'contact details and hours' : 'menus') + ' (' + user.name + ')', user);
-  await log(user, 'website', which === 'site' ? 'Updated contact details and opening hours' : 'Updated the menus');
+  await files.write(p, JSON.stringify(b.data, null, 2) + '\n', 'Update ' + (which === 'site' ? 'site settings' : 'menus') + ' (' + user.name + ')', user);
+  await log(user, 'website', which === 'site' ? 'Updated the site settings (contact, hours, menu and footer)' : 'Updated the menus');
   return { ok: true, live: files.USE_GITHUB ? 'soon' : 'now' };
 };
 routes.media = async (req, user) => {

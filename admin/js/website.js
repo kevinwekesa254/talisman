@@ -1,4 +1,5 @@
 /* Website: page list, picture and video library, contact details and hours, menus. */
+import { PAGE_LINKS } from './editor.js';
 import { html, useState, useEffect, useRef, api, useApp, setState, load, toast, I, Empty, Skeleton, Modal, Drawer, Field, ago, num, shrinkImage, fresh, imgUrl, confirmBox, go, isVideo, uploadVideo, Thumb, videoSize } from './core.js';
 
 const live = s => (s.me && s.me.setup.files_live ? 'Saved. The website updates in about a minute.' : 'Saved and live on your preview.');
@@ -162,6 +163,66 @@ export function SiteSettings() {
       </div>`)}
       <button class="btn btn--sm" style="justify-self:start" onClick=${() => setD(Object.assign({}, d, { hours: d.hours.concat({ label: '', days: [], opens: '10:00', closes: '22:00' }) }))}><${I} n="plus" />Add opening times</button>
       <${Field} label="Closed all day" hint="The booking form will not accept these days."><div class="chips">${WEEK.map(w => html`<button class=${'chip' + ((d.closed_days || []).includes(w) ? ' is-on' : '')} onClick=${() => setD(Object.assign({}, d, { closed_days: (d.closed_days || []).includes(w) ? d.closed_days.filter(x => x !== w) : WEEK.filter(x => x === w || (d.closed_days || []).includes(x)) }))}>${w}</button>`)}</div></${Field}>
+    </div></div>
+  </div>
+  <div class="row"><span class="grow"></span><button class="btn btn--primary" onClick=${save} disabled=${busy}><${I} n="check" />${busy ? 'Saving…' : 'Save and publish'}</button></div>`;
+}
+
+/* ---------------- header menu and footer ---------------- */
+const PAGES_HINT = 'Pick a page from the list, a part of a page (index.html#visit), a full web address, or tel:+254… / mailto:…';
+const move = (arr, i, d) => { const a = arr.slice(); const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; };
+function LinkRows({ rows, onChange, noun, allowSub, depth }) {
+  const set = (i, p) => onChange(rows.map((r, j) => (j === i ? Object.assign({}, r, p) : r)));
+  return html`<div class="stack" style="gap:10px">${rows.map((r, i) => html`<div class=${depth ? 'linkrow linkrow--sub' : 'linkrow'}>
+    <div class="row" style="gap:8px;align-items:flex-end">
+      <${Field} label=${depth ? 'Drop-down link text' : noun + ' text'}><input class="input" value=${r.label || ''} onInput=${e => set(i, { label: e.target.value })} /></${Field}>
+      ${!(allowSub && (r.sub || []).length) && html`<${Field} label="Goes to"><input class="input" list="tal-links" value=${r.href || ''} placeholder="menu.html" onInput=${e => set(i, { href: e.target.value })} /></${Field}>`}
+      <div class="row" style="gap:2px;padding-bottom:4px">
+        <button class="btn btn--xs btn--ghost btn--icon" aria-label="Move up" disabled=${i === 0} onClick=${() => onChange(move(rows, i, -1))}><${I} n="arrow-up" /></button>
+        <button class="btn btn--xs btn--ghost btn--icon" aria-label="Move down" disabled=${i === rows.length - 1} onClick=${() => onChange(move(rows, i, 1))}><${I} n="arrow-down" /></button>
+        <button class="btn btn--xs btn--ghost btn--icon btn--danger" aria-label="Remove" onClick=${() => onChange(rows.filter((_, j) => j !== i))}><${I} n="trash" /></button></div></div>
+    ${allowSub && html`<div style="margin:8px 0 0 18px">
+      ${(r.sub || []).length ? html`<p class="small muted" style="margin:0 0 6px">Opens a drop-down with these links:</p>
+        <${LinkRows} rows=${r.sub} depth=${1} noun="Link" onChange=${sub => set(i, { sub })} />` : ''}
+      ${!(r.sub || []).length && html`<button class="btn btn--xs btn--ghost" onClick=${() => set(i, { sub: [{ label: '', href: '' }] })}><${I} n="plus" />Turn into a drop-down</button>`}</div>`}
+  </div>`)}
+  <button class="btn btn--sm" style="justify-self:start" onClick=${() => onChange(rows.concat({ label: '', href: '' }))}><${I} n="plus" />Add ${depth ? 'a drop-down link' : noun.toLowerCase()}</button></div>`;
+}
+export function HeaderFooter() {
+  const s = useApp();
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api('settings', { params: { file: 'site' } }).then(r => setD(r.data)); }, []);
+  if (!d) return html`<div class="card"><${Skeleton} rows=${6} /></div>`;
+  const h = d.header || {}, f = d.footer || {};
+  const setH = p => setD(Object.assign({}, d, { header: Object.assign({}, h, p) }));
+  const setF = p => setD(Object.assign({}, d, { footer: Object.assign({}, f, p) }));
+  const btn = h.button || { label: '', href: '' };
+  async function save() {
+    const bad = (h.links || []).concat(...(h.links || []).map(l => l.sub || []), f.links || []).find(l => String(l.label || '').trim() && !(l.sub || []).length && !String(l.href || '').trim());
+    if (bad) return toast('“' + bad.label + '” needs somewhere to go.', true);
+    setBusy(true);
+    try { await api('settings', { params: { file: 'site' }, body: { data: d } }); toast(live(s)); } catch (e) { toast(e.message, true); }
+    setBusy(false);
+  }
+  return html`<datalist id="tal-links">${PAGE_LINKS.map(p => html`<option value=${p} />`)}</datalist>
+  <div class="dash-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="card"><div class="card__head"><h3><${I} n="list" />Menu bar (top of every page)</h3></div><div class="card__body stack">
+      <p class="muted small">The links across the top of the site and in the phone menu. A link with drop-down links opens a small list instead of going to a page. ${PAGES_HINT}.</p>
+      <${LinkRows} rows=${h.links || []} noun="Link" allowSub=${true} onChange=${links => setH({ links })} />
+      <div class="group"><div class="group__head"><${I} n="cursor-click" />Button on the right</div><div class="group__body">
+        <div class="grid-2"><${Field} label="Button text" hint="Leave empty to hide the button."><input class="input" value=${btn.label || ''} onInput=${e => setH({ button: Object.assign({}, btn, { label: e.target.value }) })} /></${Field}>
+        <${Field} label="Goes to"><input class="input" list="tal-links" value=${btn.href || ''} onInput=${e => setH({ button: Object.assign({}, btn, { href: e.target.value }) })} /></${Field}></div></div></div>
+      <${Field} label="Line at the bottom of the phone menu"><input class="input" value=${h.tagline || ''} onInput=${e => setH({ tagline: e.target.value })} /></${Field}>
+    </div></div>
+    <div class="card"><div class="card__head"><h3><${I} n="rows" />Footer (bottom of every page)</h3></div><div class="card__body stack">
+      <p class="muted small">The address, phone, email, social links and hours in the footer come from <a href="#/site">Contact and hours</a>.</p>
+      <div class="grid-2"><${Field} label="Address heading"><input class="input" value=${f.find_title || ''} onInput=${e => setF({ find_title: e.target.value })} /></${Field}>
+        <${Field} label="Hours heading"><input class="input" value=${f.hours_title || ''} onInput=${e => setF({ hours_title: e.target.value })} /></${Field}></div>
+      <${Field} label="Contact heading"><input class="input" value=${f.hello_title || ''} onInput=${e => setF({ hello_title: e.target.value })} /></${Field}>
+      <${Field} label="Copyright line" hint="Shown after © and the current year."><input class="input" value=${f.copyright || ''} onInput=${e => setF({ copyright: e.target.value })} /></${Field}>
+      <div class="field"><label>Links at the very bottom</label>
+        <${LinkRows} rows=${f.links || []} noun="Link" onChange=${links => setF({ links })} /></div>
     </div></div>
   </div>
   <div class="row"><span class="grow"></span><button class="btn btn--primary" onClick=${save} disabled=${busy}><${I} n="check" />${busy ? 'Saving…' : 'Save and publish'}</button></div>`;

@@ -1435,8 +1435,8 @@ input[type="date"].field__input { display: block; }
   transition: background var(--d-base) var(--ease), color var(--d-base) var(--ease);
 }
 .pillrow__item:hover { background: rgba(245,241,232,.12); color: #fff; }
-.pillrow__item--on { background: var(--gold); color: var(--night); }
-.pillrow__item--on:hover { background: var(--gold-2); color: var(--night); }
+.pillrow__item--on, .pillrow__item:first-child { background: var(--gold); color: var(--night); }
+.pillrow__item--on:hover, .pillrow__item:first-child:hover { background: var(--gold-2); color: var(--night); }
 
 /* ---- 26.2 Split (image + copy) ------------------------------------------ */
 .split {
@@ -2230,13 +2230,13 @@ p { hanging-punctuation: first; }
               border-color var(--d-base) var(--ease), transform var(--d-base) var(--ease);
 }
 .pillrow__item:hover { border-color: rgba(245,241,232,.7); transform: translateY(-1px); }
-.pillrow__item--on { background: var(--gold); border-color: var(--gold); color: var(--night); }
-.pillrow__item--on:hover { background: var(--gold-2); border-color: var(--gold-2); color: var(--night); }
+.pillrow__item--on, .pillrow__item:first-child { background: var(--gold); border-color: var(--gold); color: var(--night); }
+.pillrow__item--on:hover, .pillrow__item:first-child:hover { background: var(--gold-2); border-color: var(--gold-2); color: var(--night); }
 .pillrow__item:active { transform: translateY(1px); }
 @media (max-width: 560px) {
   .pillrow { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   .pillrow__item { justify-content: center; padding-inline: 12px; }
-  .pillrow__item--on { grid-column: 1 / -1; }
+  .pillrow__item--on, .pillrow__item:first-child { grid-column: 1 / -1; }
 }
 
 /* ---- 36.3 Home: Food & Beverages panel heading -------------------------- */
@@ -2486,7 +2486,7 @@ p { hanging-punctuation: first; }
   }
 }
 /* Ghost pills need a little more backing over the bright daytime hero. */
-.bhero--light .pillrow__item:not(.pillrow__item--on) { background: rgba(14,10,8,.46); }
+.bhero--light .pillrow__item:not(.pillrow__item--on):not(:first-child) { background: rgba(14,10,8,.46); }
 .introcard__body .link-arrow { padding-left: 0; padding-right: 0; }
 
 /* =========================================================================

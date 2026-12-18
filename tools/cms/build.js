@@ -61,7 +61,25 @@ const DEFAULT_SITE = Object.assign({}, TEMPLATE_SITE, {
     { label: 'Saturday', days: ['Saturday'], opens: '09:00', closes: '21:00' },
     { label: 'Sunday', days: ['Sunday'], opens: '09:30', closes: '21:00' }
   ],
-  closed_days: ['Monday']
+  closed_days: ['Monday'],
+  // Header menu and footer, shared by every page
+  header: {
+    links: [
+      { label: 'Home', href: 'index.html' },
+      { label: 'Menu', href: '', sub: [{ label: 'Food', href: 'menu.html' }, { label: 'Beverages', href: 'beverages.html' }] },
+      { label: 'Art & Events', href: 'events.html' },
+      { label: 'Our Story', href: 'our-story.html' }
+    ],
+    button: { label: 'Plan your visit', href: 'index.html#visit' },
+    tagline: 'Ngong Road · Karen · Nairobi'
+  },
+  footer: {
+    find_title: 'Find us',
+    hours_title: 'Hours',
+    hello_title: 'Say hello',
+    copyright: 'The Talisman, Karen.',
+    links: [{ label: 'Privacy Policy', href: 'privacy.html' }, { label: 'Terms of Use', href: 'terms.html' }]
+  }
 });
 const MENU_TABS = {
   'menu.html': ['tab-main', 'tab-breakfast', 'tab-tea'],
@@ -225,7 +243,19 @@ function applyField($, el, type, v, o, pathName) {
   if (o.edit) $el.attr('data-cms-path', pathName);
   if (v === undefined || v === null) return;
   if (type === 'image') return applyImage($, el, v, o);
-  if (type === 'link') { $el.html(textToHtml(v.label)); if (v.href) $el.attr('href', safeUrl(v.href) || '#'); return; }
+  if (type === 'link') {
+    $el.html(textToHtml(v.label));
+    if (v.href) {
+      const u = safeUrl(v.href) || '#';
+      $el.attr('href', u);
+      // Other websites open in a new tab; pages of this site open in the same one.
+      if (/^https?:/i.test(u)) $el.attr('target', '_blank').attr('rel', 'noopener');
+      else $el.removeAttr('target').removeAttr('rel');
+    }
+    // A button with no text is left off the live page.
+    if (!o.edit && !String(v.label || '').trim()) $el.remove();
+    return;
+  }
   if (type === 'label') return $el.html(escapeHtml(v));
   // A text field cleared in the admin leaves no empty gap on the live page (the editor keeps it, so it can be filled again).
   if (!o.edit && String(v).trim() === '') return $el.remove();
@@ -246,6 +276,50 @@ function tidySite(site) {
   s.phone = String(s.phone || '').replace(/[^\d+()\s-]/g, '');
   for (const k of ['instagram', 'facebook']) s[k] = /^https:\/\//i.test(s[k] || '') ? s[k] : '';
   return s;
+}
+
+/* Header menu, phone menu and footer from Site settings, the same on every page.
+   Addresses are written the way each page needs them: "#visit" on the home
+   page for "index.html#visit", and from the site root on the 404 page. */
+function applyChrome($, site, page) {
+  const h = site.header || {}, f = site.footer || {};
+  const file = page.file;
+  const href = u => {
+    let s = safeUrl(u) || '#';
+    if (file === 'index.html' && /^index\.html#/.test(s)) s = s.slice(10);
+    if (file === '404.html' && !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(s)) s = '/' + s;
+    return s;
+  };
+  const isHere = u => String(u || '').replace(/^\//, '') === file;
+  const attrs = u => ' href="' + escapeAttr(href(u)) + '"' + (/^https?:/i.test(safeUrl(u)) ? ' target="_blank" rel="noopener"' : '') + (isHere(u) ? ' aria-current="page"' : '');
+  const txt = s => escapeHtml(String(s || ''));
+  const links = (Array.isArray(h.links) ? h.links : []).filter(l => l && String(l.label || '').trim());
+  const subs = l => (Array.isArray(l.sub) ? l.sub : []).filter(x => x && String(x.label || '').trim());
+  const caret = '<svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 1.5L6 6.5l5-5"/></svg>';
+  if (links.length) {
+    $('nav.nav__links').html('\n' + links.map(l => subs(l).length
+      ? '      <div class="nav__group" data-nav-group="">\n        <button class="nav__link--sub" type="button" aria-expanded="false" aria-haspopup="true" data-nav-toggle="">\n          ' + txt(l.label) + '\n          ' + caret + '\n        </button>\n        <div class="nav__sub" data-nav-sub="">\n' +
+        subs(l).map(x => '          <a' + attrs(x.href) + '>' + txt(x.label) + '</a>\n').join('') + '        </div>\n      </div>\n'
+      : '      <a class="nav__link"' + attrs(l.href) + '>' + txt(l.label) + '</a>\n').join('') + '    ');
+    const btn = h.button && String(h.button.label || '').trim() ? h.button : null;
+    $('nav.nav-sheet__links').html('\n' + links.map(l => subs(l).length
+      ? '    <span class="nav-sheet__link nav-sheet__link--label">' + txt(l.label) + '</span>\n    <div class="nav-sheet__sub">\n' + subs(l).map(x => '      <a' + attrs(x.href) + '>' + txt(x.label) + '</a>\n').join('') + '    </div>\n'
+      : '    <a class="nav-sheet__link"' + attrs(l.href) + '>' + txt(l.label) + '</a>\n').join('') +
+      (btn ? '    <a class="nav-sheet__link"' + attrs(btn.href) + '><em>' + txt(btn.label) + '</em></a>\n' : '') + '  ');
+  }
+  if (h.button) {
+    if (String(h.button.label || '').trim()) {
+      $('a.nav__cta').each((i, el) => {
+        $(el).attr('href', href(h.button.href)).html(txt(h.button.label));
+        if (/^https?:/i.test(safeUrl(h.button.href))) $(el).attr('target', '_blank').attr('rel', 'noopener');
+      });
+    } else $('a.nav__cta').remove();
+  }
+  if (typeof h.tagline === 'string') $('.nav-sheet__foot .eyebrow').html(txt(h.tagline));
+  const titles = $('.site-footer__title');
+  ['find_title', 'hours_title', 'hello_title'].forEach((k, i) => { if (typeof f[k] === 'string' && titles[i]) $(titles[i]).html(txt(f[k])); });
+  if (typeof f.copyright === 'string') $('.site-footer__bottom > span').first().html('&copy; <span data-year="">' + new Date().getFullYear() + '</span> ' + txt(f.copyright));
+  if (Array.isArray(f.links)) $('nav.site-footer__legal').html(f.links.filter(l => l && String(l.label || '').trim()).map(l => '<a' + attrs(l.href) + '>' + txt(l.label) + '</a>').join(''));
 }
 
 // The security policy in vercel.json only lets inline scripts run if their fingerprint is listed.
@@ -284,7 +358,8 @@ function renderPage(page, content, site, menus, opts) {
       if (rows) $(list).empty();
       (rows || $(list).children().toArray().map(() => ({}))).forEach((row, n) => {
         const item = rows ? pattern.clone() : $($(list).children()[n]);
-        item.find('[data-cms]').each((k, el) => applyField($, el, fieldType($(el)), row[$(el).attr('data-cms')], o, key + '.' + lkey + '.' + n + '.' + $(el).attr('data-cms')));
+        item.find('[data-cms]').addBack('[data-cms]').each((k, el) => applyField($, el, fieldType($(el)), row[$(el).attr('data-cms')], o, key + '.' + lkey + '.' + n + '.' + $(el).attr('data-cms')));
+        if (rows && !o.edit && item.is('a[data-cms]') && !item.text().trim()) return; // an empty button
         if (rows) $(list).append(item);
       });
     });
@@ -300,6 +375,7 @@ function renderPage(page, content, site, menus, opts) {
   });
 
   applyLayout($, content, o);
+  applyChrome($, site, page);
 
   // Menus (PDF + page pictures behind each tab)
   (MENU_TABS[page.file] || []).forEach(id => {
@@ -470,4 +546,4 @@ if (require.main === module) build();
 function loadSite() { return Object.assign({}, DEFAULT_SITE, readJson(path.join(CONTENT, 'site.json'), {})); }
 function loadMenus() { return readJson(path.join(CONTENT, 'menus.json'), null) || defaultMenus(); }
 
-module.exports = { build, renderPage, loadSite, loadMenus, DEFAULT_SITE };
+module.exports = { build, renderPage, loadSite, loadMenus, DEFAULT_SITE, TEMPLATE_SITE };

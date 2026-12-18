@@ -470,3 +470,8 @@ code.key { display: inline-block; margin-top: 6px; padding: 6px 10px; border-rad
 .codes code { padding: 8px 10px; border-radius: 8px; background: var(--sunken); font-size: 15px; text-align: center; letter-spacing: .06em; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font: inherit; }
 .linkbtn.muted { color: var(--muted); }
+
+/* Menu bar and footer: link rows */
+.linkrow { padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.linkrow--sub { padding: 8px 10px; background: var(--sunken); }
+.linkrow .row > .field { flex: 1 1 0; min-width: 0; margin: 0; }
