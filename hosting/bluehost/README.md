@@ -43,7 +43,7 @@ On the server:
 ### 2. Config file (cPanel → File Manager, home folder)
 Create `talisman-config.json` next to `public_html` (not inside it), copying
 `talisman-config.example.json`. Fill in:
-- `SESSION_SECRET` — new random string (`openssl rand -hex 32` in cPanel → Terminal)
+- `SESSION_SECRET` — **the same value as on Vercel** if you will import the team accounts (step 6): two-step sign-in codes are stored encrypted with it, and a new value makes them unreadable. Only for a fresh start, a new random string (`openssl rand -hex 32`)
 - `MYSQL_*` — from step 1
 - `GITHUB_TOKEN` — the same kind of token Vercel has (fine-grained, this repo, Contents read/write)
 - `ADMIN_SETUP_CODE` — only if starting with no accounts (step 6 imports them instead)

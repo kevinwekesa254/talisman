@@ -10,7 +10,10 @@
 
    Both values are in Vercel → talisman-karen → Settings → Environment
    Variables. Add --dry to only count what would be copied. Records that are
-   already in MySQL with the same id are overwritten with the Redis copy. */
+   already in MySQL with the same id are overwritten with the Redis copy.
+
+   Team members' two-step sign-in secrets are encrypted with SESSION_SECRET,
+   so talisman-config.json must have the same SESSION_SECRET as Vercel. */
 
 const fs = require('fs');
 const os = require('os');
