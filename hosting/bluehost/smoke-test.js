@@ -27,7 +27,9 @@ function req(url, { method = 'GET', headers = {}, body } = {}) {
   return new Promise((resolve) => {
     const u = new URL(url);
     const lib = u.protocol === 'https:' ? https : http;
-    const opts = { method, headers: Object.assign({ 'User-Agent': 'talisman-smoke-test' }, headers), servername: u.hostname };
+    const h = Object.assign({ 'User-Agent': 'Mozilla/5.0 (talisman-smoke-test)' }, headers);
+    if (body != null) h['Content-Length'] = Buffer.byteLength(body);   // Bluehost's firewall refuses chunked bodies
+    const opts = { method, headers: h, servername: u.hostname };
     if (IP) opts.lookup = (h, o, cb) => (o && o.all) ? cb(null, [{ address: IP, family: 4 }]) : cb(null, IP, 4);
     const r = lib.request(u, opts, res => {
       const chunks = [];
@@ -88,7 +90,7 @@ function check(ok, label, detail) {
   // 5. Things that must not be served
   for (const p of ['/api/.user.ini', '/api/_lib.php', '/error_log', '/.htaccess', '/.talisman-deployed', '/site_backup/', '/api/run.php.bak', '/.well-known/../.htaccess']) {
     const r = await req(SITE + p);
-    check([403, 404].includes(r.status), 'blocked ' + p, 'status ' + r.status);
+    check([403, 404, 406].includes(r.status), 'blocked ' + p, 'status ' + r.status);
   }
   const nf = await req(SITE + '/this-page-does-not-exist');
   check(nf.status === 404 && /<html/i.test(String(nf.body)), '404 page', 'status ' + nf.status);
