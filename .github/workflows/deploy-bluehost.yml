@@ -116,10 +116,13 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           # Videos uploaded in the admin, the SSL check folder and cPanel's own files stay.
+          # site_backup/ holds an old 2017 file owned by the server's root account that
+          # cannot be deleted; it is kept but blocked from the web by .htaccess.
           retry() { "$@" || { echo "Retrying in 20s..."; sleep 20; ssh -O check bluehost 2>/dev/null || ssh -fN bluehost; "$@"; }; }
           retry rsync -az --delete \
             --filter='P assets/video/***' --filter='P .well-known/***' --filter='P cgi-bin/***' \
             --filter='P error_log' --filter='P .ftpquota' --filter='P google*.html' --filter='P .talisman-deployed' \
+            --filter='P /site_backup/***' \
             dist/ "bluehost:$WEBROOT/"
 
       - name: Database and finish
