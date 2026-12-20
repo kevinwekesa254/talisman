@@ -107,7 +107,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           rsync -az --delete \
-            --exclude '/.git/' --exclude '/dist/' --exclude '/.node/' --exclude '/.data/' --exclude '/.github/' \
+            --exclude '/.git/' --exclude '/dist/' --exclude '/.node/' --exclude '/.data/' --exclude '/.github/' --exclude '/node_modules/.bin/' \
             ./ bluehost:talisman-app/
 
       - name: Upload the website
