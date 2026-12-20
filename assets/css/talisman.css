@@ -2832,3 +2832,9 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
   .pillrow__item:first-child:nth-last-child(2),
   .pillrow__item:first-child:nth-last-child(2) ~ .pillrow__item { grid-column: 1 / -1; min-width: 0; }
 }
+
+/* ---- Beverages cards: buttons on one line -------------------------------
+   Cards in a row are the same height; the button sits at the bottom of each,
+   so a longer caption (Coffee) no longer pushes its button lower than the rest. */
+.introcards--even .introcard__body p { margin-bottom: var(--s-3); }
+.introcards--even .introcard__body .introcard__btn { margin-top: auto; }
