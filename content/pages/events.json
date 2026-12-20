@@ -87,6 +87,12 @@
     "button": {
       "label": "Plan your visit",
       "href": "index.html#visit"
+    },
+    "_el": {
+      "added": [],
+      "removed": [
+        "text"
+      ]
     }
   },
   "layout": [
@@ -101,22 +107,6 @@
     },
     {
       "key": "nights"
-    },
-    {
-      "id": "sp2bi5",
-      "type": "banner",
-      "data": {
-        "image": {
-          "src": "/assets/img/evening-lamplight.jpg",
-          "alt": "Friends dining by lamplight in the Talisman garden"
-        },
-        "heading": "Evenings in\n*the garden.*",
-        "text": "",
-        "button": {
-          "label": "",
-          "href": ""
-        }
-      }
     }
   ]
 }

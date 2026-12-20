@@ -2822,3 +2822,13 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
 .el-space--medium { height: var(--s-7); }
 .el-space--large { height: var(--s-9); }
 .el-hr { border: 0; border-top: 1px solid currentColor; opacity: .18; margin: var(--s-6) 0 0; }
+
+/* ---- Two buttons in a row (Art & Events: The Art / Music & DJs) ---------
+   A pair is the same width side by side, and both full width on phones,
+   instead of one wide and one half-width. Three or more keep the layout above. */
+.pillrow__item:first-child:nth-last-child(2),
+.pillrow__item:first-child:nth-last-child(2) ~ .pillrow__item { min-width: 13.5rem; justify-content: center; }
+@media (max-width: 560px) {
+  .pillrow__item:first-child:nth-last-child(2),
+  .pillrow__item:first-child:nth-last-child(2) ~ .pillrow__item { grid-column: 1 / -1; min-width: 0; }
+}
