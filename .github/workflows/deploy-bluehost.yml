@@ -121,7 +121,7 @@ jobs:
           retry() { "$@" || { echo "Retrying in 20s..."; sleep 20; ssh -O check bluehost 2>/dev/null || ssh -fN bluehost; "$@"; }; }
           retry rsync -az --delete \
             --filter='P assets/video/***' --filter='P .well-known/***' --filter='P cgi-bin/***' \
-            --filter='P error_log' --filter='P .ftpquota' --filter='P google*.html' --filter='P .talisman-deployed' \
+            --filter='P /error_log' --filter='P /.ftpquota' --filter='P google*.html' --filter='P .talisman-deployed' \
             --filter='P /site_backup/***' \
             dist/ "bluehost:$WEBROOT/"
 
