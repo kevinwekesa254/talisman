@@ -465,6 +465,10 @@ function renderPage(page, content, site, menus, opts) {
   swap(TEMPLATE_SITE.instagram, escapeAttr(site.instagram));
   swap(TEMPLATE_SITE.facebook, escapeAttr(site.facebook));
   swap(TEMPLATE_SITE.address_line_1 + '<br>' + TEMPLATE_SITE.address_line_2, escapeHtml(site.address_line_1) + '<br>' + escapeHtml(site.address_line_2));
+  // Stylesheet and script: stamp with a fingerprint of their contents, so a
+  // change reaches visitors at once instead of waiting for their saved copy to expire.
+  html = html.replace(/((?:href|src)=["'])\/?(assets\/(?:css|js)\/[a-z0-9._-]+\.(?:css|js))(?:\?v=[^"']*)?(["'])/gi,
+    (m, a, file, b) => { const v = versioned('/' + file); return a + (file.startsWith('/') ? '' : (m.includes('="/') || m.includes("='/") ? '/' : '')) + v.replace(/^\//, '') + b; });
   return html;
 }
 
