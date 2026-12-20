@@ -17,7 +17,8 @@ name: Deploy to Bluehost
 
 on:
   push:
-    branches: [main]
+    # bluehost-hosting: only while testing the move on the test address; remove after merging.
+    branches: [main, bluehost-hosting]
   workflow_dispatch:
 
 concurrency:
