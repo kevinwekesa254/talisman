@@ -74,11 +74,15 @@ jobs:
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/bluehost && chmod 600 ~/.ssh/bluehost
+          # The server's identity, pinned (checked against the server on 2026-12-20:
+          # SHA256:cW8a+yqYloEDBFTr97S+QfPnEq9RS5m28HSQ0O7HsUE). No extra login to look it up.
           if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else ssh-keyscan -p "$PORT" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          else printf '%s\n' "box2401.bluehost.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK54F5ZTmLQNFhA92WHbQFFGoGAz9AvUpByvqYsSa4eP" > ~/.ssh/known_hosts
+            [ "$HOST" = "box2401.bluehost.com" ] || ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null; fi
           # One connection, reused by every step: Bluehost drops rapid repeated logins.
           printf 'Host bluehost\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/bluehost\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n  ControlMaster auto\n  ControlPath ~/.ssh/cm-%%C\n  ControlPersist 15m\n' "$HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
-          ssh -fN bluehost
+          # Bluehost limits how often an account can log in, so wait and try again if it refuses.
+          for i in 1 2 3 4; do ssh -fN -o ConnectTimeout=20 bluehost && break; [ $i = 4 ] && exit 1; echo "SSH refused, waiting $((i*45))s..."; sleep $((i*45)); done
 
       - name: Prepare the server (first time - back up the old folder, install Node)
         if: steps.check.outputs.ready == 'true'
