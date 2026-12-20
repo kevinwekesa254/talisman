@@ -11,16 +11,20 @@ const files = require('./files');
 const messages = require('./messages');
 const twofa = require('./twofa');
 
-/* Videos are kept in a separate video store (Vercel → Storage → Blob): they
-   are too big for the site's own files. The admin sends them there straight
-   from the browser with a short-lived upload link from routes.videotoken.
-   A store connected the current way sets BLOB_STORE_ID and the server signs
-   in with the deployment's own identity (OIDC); an older store sets
-   BLOB_READ_WRITE_TOKEN instead. Both work. On this computer, without the
-   store, videos are saved in assets/video/. */
+/* Videos are too big for the site's own files, so they are kept apart.
+   - Bluehost: in a folder on the server (VIDEO_DIR, the site's assets/video/,
+     which deploys leave alone). The browser sends the file to
+     /api/video-upload with a short-lived signed pass from routes.videotoken.
+   - Vercel: in the video store (Vercel → Storage → Blob), sent straight from
+     the browser. A store connected the current way sets BLOB_STORE_ID and the
+     server signs in with the deployment's own identity (OIDC); an older store
+     sets BLOB_READ_WRITE_TOKEN instead.
+   - On this computer, without either, videos are saved in assets/video/. */
 const VIDEO_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 const VIDEO_STORE = process.env.BLOB_STORE_ID;
-const VIDEO_ON = !!(VIDEO_TOKEN || VIDEO_STORE);
+const VIDEO_DIR = process.env.VIDEO_DIR || '';
+const VIDEO_BLOB = !VIDEO_DIR && !!(VIDEO_TOKEN || VIDEO_STORE);
+const VIDEO_ON = !!VIDEO_DIR || VIDEO_BLOB;
 function blobAuth(req) {
   if (VIDEO_TOKEN) return { token: VIDEO_TOKEN };
   const oidc = (req && req.headers['x-vercel-oidc-token']) || process.env.VERCEL_OIDC_TOKEN;
@@ -30,11 +34,27 @@ function blobAuth(req) {
 const VIDEO_MAX = 200 * 1024 * 1024;
 const VIDEO_TYPES = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 const VIDEO_URL = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/videos\/[a-z0-9._-]+\.(mp4|webm|mov)$/i;
+const SERVER_VIDEO = /^\/?assets\/video\/([a-z0-9][a-z0-9._-]*\.(mp4|webm|mov))$/i;
 const blob = () => require('@vercel/blob');
 const slugName = n => path.basename(String(n || '')).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+// A video saved in the server's video folder (Bluehost), by its site path.
+function serverVideoFile(p) {
+  const m = VIDEO_DIR && SERVER_VIDEO.exec(String(p || ''));
+  if (!m) return null;
+  const full = path.join(VIDEO_DIR, m[1]);
+  return require('fs').existsSync(full) ? full : null;
+}
 async function listVideos(req) {
   try {
-    if (VIDEO_ON) {
+    if (VIDEO_DIR) {
+      const fs = require('fs');
+      const out = fs.readdirSync(VIDEO_DIR).filter(n => /^[a-z0-9][a-z0-9._-]*\.(mp4|webm|mov)$/i.test(n)).map(n => {
+        const st = fs.statSync(path.join(VIDEO_DIR, n));
+        return { name: n, path: '/assets/video/' + n, size: st.size, modified: st.mtimeMs, video: true };
+      });
+      return out;
+    }
+    if (VIDEO_BLOB) {
       const r = await blob().list(Object.assign({ prefix: 'videos/', limit: 1000 }, blobAuth(req)));
       return r.blobs.map(b => ({ name: b.pathname.replace(/^videos\//, ''), path: b.url, size: b.size, modified: new Date(b.uploadedAt).getTime(), video: true }));
     }
@@ -570,6 +590,7 @@ routes.media = async (req, user) => {
   }
   if (req.method === 'DELETE') {
     const isBlob = VIDEO_URL.test(String(b.path || ''));
+    const onServer = !isBlob && serverVideoFile(b.path);
     const p = isBlob ? String(b.path) : String(b.path || '').replace(/^\//, '');
     if (!isBlob) files.check(p);
     // Refuse if a page or setting still uses it.
@@ -582,7 +603,8 @@ routes.media = async (req, user) => {
     }
     if (((await files.read('content/menus.json')) || '').includes(p)) used.push('Menus');
     if (used.length) fail(400, 'Still used on: ' + used.join(', ') + '. Replace it there first.');
-    if (isBlob) { if (!VIDEO_ON) fail(503, 'The video store is not connected.'); await blob().del(p, blobAuth(req)); }
+    if (isBlob) { if (!VIDEO_BLOB) fail(503, 'The video store is not connected.'); await blob().del(p, blobAuth(req)); }
+    else if (onServer) require('fs').unlinkSync(onServer);
     else await files.remove(p, 'Delete ' + p + ' (' + user.name + ')');
     await log(user, 'media', 'Deleted ' + path.basename(p));
     return { ok: true };
@@ -607,6 +629,12 @@ routes.videotoken = async (req, user) => {
   const contentType = VIDEO_TYPES[ext];
   const validUntil = Date.now() + 30 * 60e3;
   await log(user, 'media', 'Uploaded video ' + pathname.slice(7));
+  if (VIDEO_DIR) {
+    // A pass for /api/video-upload (hosting/bluehost/public/api/video-upload.php):
+    // one file, this name and type, at most this size, for 30 minutes.
+    const pass = Buffer.from(JSON.stringify({ n: slugName(b.name) || 'video', e: ext, s: Math.min(size, VIDEO_MAX), x: Math.floor(validUntil / 1000), u: user.email })).toString('base64url');
+    return { server: true, url: '/api/video-upload?t=' + pass + '.' + crypto.createHmac('sha256', store.secret()).update('video:' + pass).digest('base64url'), pathname, contentType };
+  }
   if (VIDEO_TOKEN) {
     const token = await require('@vercel/blob/client').generateClientTokenFromReadWriteToken({
       token: VIDEO_TOKEN, pathname, allowedContentTypes: [contentType], maximumSizeInBytes: VIDEO_MAX, addRandomSuffix: true, validUntil

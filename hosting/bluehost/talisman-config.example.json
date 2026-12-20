@@ -1,0 +1,21 @@
+{
+  "SESSION_SECRET": "a long random string: run  openssl rand -hex 32  in the cPanel Terminal",
+  "ADMIN_SETUP_CODE": "any word; needed once to create the first admin account (leave empty if accounts are imported)",
+
+  "MYSQL_HOST": "localhost",
+  "MYSQL_DATABASE": "thetalis_talisman",
+  "MYSQL_USER": "thetalis_talisman",
+  "MYSQL_PASSWORD": "the password you gave the database user in cPanel",
+
+  "GITHUB_TOKEN": "fine-grained token for kevinwekesa254/talisman with Contents: read and write",
+  "GITHUB_REPO": "kevinwekesa254/talisman",
+  "GITHUB_BRANCH": "main",
+
+  "SITE_URL": "https://www.thetalismanrestaurant.com",
+  "NOTIFY_EMAIL": "reservations@thetalismanrestaurant.com",
+  "BREVO_API_KEY": "",
+  "EMAIL_FROM": "The Talisman <hello@thetalismanrestaurant.com>",
+
+  "EATAPP_WEBHOOK_SECRET": "",
+  "EATAPP_RESTAURANT_ID": ""
+}

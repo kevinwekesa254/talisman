@@ -177,6 +177,12 @@ GitHub: `kevinwekesa254/talisman` → Vercel project **talisman-karen**, which d
 images, hourly revalidation on CSS/JS, `application/pdf` on the menus, and three security
 headers.
 
+**Bluehost.** The whole site can also run on the Bluehost plan (Apache + PHP +
+MySQL, with the same Node server code run through a small PHP bridge).
+`.github/workflows/deploy-bluehost.yml` builds with `npm run build:bluehost` and
+uploads on every push to `main` once its secrets are set. Setup, testing and the
+DNS switch: [hosting/bluehost/README.md](hosting/bluehost/README.md).
+
 > Note: the older `talisman1` Vercel project is linked to a **different** repo
 > (`kevinwekesa254/talisman1`, manual uploads) and is not this site.
 

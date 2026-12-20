@@ -4,13 +4,15 @@
   "description": "The Talisman website. Pages are HTML templates; editable content lives in content/ and is written into the pages by build.js.",
   "scripts": {
     "build": "node tools/cms/build.js",
-    "dev": "node tools/cms/dev.js"
+    "dev": "node tools/cms/dev.js",
+    "build:bluehost": "node tools/cms/build.js && node tools/hosting/bluehost.js"
   },
   "dependencies": {
     "@vercel/blob": "2.4.0",
     "cheerio": "1.2.0",
     "image-size": "2.0.4",
     "marked": "15.0.12",
+    "mysql2": "3.27.0",
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {

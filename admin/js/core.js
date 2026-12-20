@@ -225,12 +225,15 @@ export async function uploadVideo(file, onProgress) {
     const x = new XMLHttpRequest();
     // t.url: a signed upload link (current stores); t.token: an upload pass (older stores)
     x.open('PUT', t.url || 'https://vercel.com/api/blob/?' + new URLSearchParams({ pathname: t.pathname }));
-    if (t.token) { x.setRequestHeader('authorization', 'Bearer ' + t.token); x.setRequestHeader('x-add-random-suffix', '1'); }
-    x.setRequestHeader('x-api-version', '12');
-    x.setRequestHeader('x-vercel-blob-store-id', t.storeId);
-    x.setRequestHeader('x-vercel-blob-access', 'public');
-    x.setRequestHeader('x-content-type', t.contentType);
-    x.setRequestHeader('x-api-blob-request-id', t.storeId + ':' + Date.now() + ':' + Math.random().toString(16).slice(2));
+    if (t.server) x.setRequestHeader('Content-Type', t.contentType);   // our own server (Bluehost)
+    else {
+      if (t.token) { x.setRequestHeader('authorization', 'Bearer ' + t.token); x.setRequestHeader('x-add-random-suffix', '1'); }
+      x.setRequestHeader('x-api-version', '12');
+      x.setRequestHeader('x-vercel-blob-store-id', t.storeId);
+      x.setRequestHeader('x-vercel-blob-access', 'public');
+      x.setRequestHeader('x-content-type', t.contentType);
+      x.setRequestHeader('x-api-blob-request-id', t.storeId + ':' + Date.now() + ':' + Math.random().toString(16).slice(2));
+    }
     x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100)); };
     x.onload = () => {
       let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}

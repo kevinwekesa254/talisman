@@ -1,0 +1,137 @@
+# Builds the site and puts it on Bluehost on every push to main (and when run
+# by hand from the Actions tab). The admin's "Publish" is a commit to main, so
+# edits made in the admin go live this way too, in about two minutes.
+#
+# Needs these in GitHub → Settings → Secrets and variables → Actions
+# (see hosting/bluehost/README.md):
+#   secrets   BLUEHOST_HOST       e.g. box2401.bluehost.com
+#             BLUEHOST_USER       the cPanel user, e.g. thetalis
+#             BLUEHOST_SSH_KEY    private key whose public half is authorised in cPanel → SSH Access
+#             BLUEHOST_KNOWN_HOSTS  (optional) the server's host key line; otherwise it is fetched
+#   variables BLUEHOST_WEBROOT    folder under the home folder, e.g. public_html/thetalismanrestaurant
+#             BLUEHOST_SSH_PORT   (optional) default 22
+#             BLUEHOST_SITE_URL   (optional) checked after deploying, e.g. https://www.thetalismanrestaurant.com
+# Until they are set, this workflow does nothing (and Vercel keeps working as before).
+
+name: Deploy to Bluehost
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: bluehost-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOST: ${{ secrets.BLUEHOST_HOST }}
+      SSH_USER: ${{ secrets.BLUEHOST_USER }}
+      WEBROOT: ${{ vars.BLUEHOST_WEBROOT }}
+      PORT: ${{ vars.BLUEHOST_SSH_PORT || '22' }}
+      SITE_URL: ${{ vars.BLUEHOST_SITE_URL }}
+    steps:
+      - name: Check that Bluehost is set up
+        id: check
+        env:
+          HAS_KEY: ${{ secrets.BLUEHOST_SSH_KEY != '' }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$SSH_USER" ] || [ -z "$WEBROOT" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::Bluehost deploy is not set up yet (see hosting/bluehost/README.md). Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            case "$WEBROOT" in /*|*..*) echo "::error::BLUEHOST_WEBROOT must be a folder under the home folder, e.g. public_html/thetalismanrestaurant"; exit 1;; esac
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          npm ci --omit=dev
+          npm run build:bluehost
+
+      - name: SSH key
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_KEY: ${{ secrets.BLUEHOST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.BLUEHOST_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/bluehost && chmod 600 ~/.ssh/bluehost
+          if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else ssh-keyscan -p "$PORT" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          printf 'Host bluehost\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/bluehost\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n' "$HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
+
+      - name: Prepare the server (first time - back up the old folder, install Node)
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          ssh bluehost "NODE_VERSION=$(node -v) WEBROOT='$WEBROOT' bash -s" <<'EOF'
+          set -euo pipefail
+          WEB="$HOME/$WEBROOT"; APP="$HOME/talisman-app"
+          mkdir -p "$APP" "$WEB" "$HOME/logs"
+          # Before the very first deploy, keep a copy of whatever was in the folder.
+          if [ ! -f "$WEB/.talisman-deployed" ] && [ -n "$(ls -A "$WEB" 2>/dev/null)" ]; then
+            mkdir -p "$HOME/backups"
+            B="$HOME/backups/$(basename "$WEB")-before-talisman-$(date +%Y%m%d-%H%M%S).tar.gz"
+            tar czf "$B" -C "$WEB" . && echo "Backed up the old folder to $B"
+          fi
+          # Node.js for the server code, in the app folder (no system install needed).
+          if [ "$("$APP/.node/bin/node" -v 2>/dev/null || true)" != "$NODE_VERSION" ]; then
+            T="$(mktemp -d)"
+            curl -fsSL "https://nodejs.org/dist/$NODE_VERSION/node-$NODE_VERSION-linux-x64.tar.gz" -o "$T/node.tgz"
+            tar xzf "$T/node.tgz" -C "$T"
+            rm -rf "$APP/.node" && mv "$T/node-$NODE_VERSION-linux-x64" "$APP/.node" && rm -rf "$T"
+            echo "Installed Node $NODE_VERSION"
+          fi
+          "$APP/.node/bin/node" -v
+          EOF
+
+      - name: Upload the server code
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          rsync -az --delete \
+            --exclude '/.git/' --exclude '/dist/' --exclude '/.node/' --exclude '/.data/' --exclude '/.github/' \
+            ./ bluehost:talisman-app/
+
+      - name: Upload the website
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          # Videos uploaded in the admin, the SSL check folder and cPanel's own files stay.
+          rsync -az --delete \
+            --filter='P assets/video/***' --filter='P .well-known/***' --filter='P cgi-bin/***' \
+            --filter='P error_log' --filter='P .ftpquota' --filter='P google*.html' --filter='P .talisman-deployed' \
+            dist/ "bluehost:$WEBROOT/"
+
+      - name: Database and finish
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          ssh bluehost "WEBROOT='$WEBROOT' bash -s" <<'EOF'
+          set -euo pipefail
+          touch "$HOME/$WEBROOT/.talisman-deployed"
+          [ -f "$HOME/talisman-config.json" ] && chmod 600 "$HOME/talisman-config.json"
+          "$HOME/talisman-app/.node/bin/node" "$HOME/talisman-app/hosting/bluehost/migrate.js"
+          EOF
+
+      - name: Check the live site
+        if: steps.check.outputs.ready == 'true' && env.SITE_URL != ''
+        run: |
+          code=$(curl -s -o /tmp/me.json -w '%{http_code}' "$SITE_URL/api/admin?a=me")
+          echo "GET /api/admin?a=me -> $code"; head -c 400 /tmp/me.json; echo
+          [ "$code" = "200" ] || { echo "::error::The admin API did not answer. See ~/logs/talisman-api.log on the server."; exit 1; }
+          curl -sfI "$SITE_URL/" | head -n 1

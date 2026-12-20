@@ -87,7 +87,7 @@ const MENU_TABS = {
 };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const SKIP = new Set(['node_modules', 'dist', 'content', 'tools', 'api', 'server', '.data', '.env', '.env.local', '.git', '.vercel', 'Talisman Website Images',
+const SKIP = new Set(['node_modules', 'dist', 'content', 'tools', 'api', 'server', 'hosting', '.github', '.node', '.data', '.env', '.env.local', '.git', '.vercel', 'Talisman Website Images',
   'package.json', 'package-lock.json', 'README.md', '.gitignore', 'vercel.json', '.DS_Store']);
 
 /* ---------------------------------------------------------------- helpers */
