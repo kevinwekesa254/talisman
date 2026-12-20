@@ -77,7 +77,9 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/bluehost && chmod 600 ~/.ssh/bluehost
           if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           else ssh-keyscan -p "$PORT" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
-          printf 'Host bluehost\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/bluehost\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n' "$HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
+          # One connection, reused by every step: Bluehost drops rapid repeated logins.
+          printf 'Host bluehost\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/bluehost\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n  ControlMaster auto\n  ControlPath ~/.ssh/cm-%%C\n  ControlPersist 15m\n' "$HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
+          ssh -fN bluehost
 
       - name: Prepare the server (first time - back up the old folder, install Node)
         if: steps.check.outputs.ready == 'true'
@@ -106,7 +108,8 @@ jobs:
       - name: Upload the server code
         if: steps.check.outputs.ready == 'true'
         run: |
-          rsync -az --delete \
+          retry() { "$@" || { echo "Retrying in 20s..."; sleep 20; ssh -O check bluehost 2>/dev/null || ssh -fN bluehost; "$@"; }; }
+          retry rsync -az --delete \
             --exclude '/.git/' --exclude '/dist/' --exclude '/.node/' --exclude '/.data/' --exclude '/.github/' --exclude '/node_modules/.bin/' \
             ./ bluehost:talisman-app/
 
@@ -114,7 +117,8 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           # Videos uploaded in the admin, the SSL check folder and cPanel's own files stay.
-          rsync -az --delete \
+          retry() { "$@" || { echo "Retrying in 20s..."; sleep 20; ssh -O check bluehost 2>/dev/null || ssh -fN bluehost; "$@"; }; }
+          retry rsync -az --delete \
             --filter='P assets/video/***' --filter='P .well-known/***' --filter='P cgi-bin/***' \
             --filter='P error_log' --filter='P .ftpquota' --filter='P google*.html' --filter='P .talisman-deployed' \
             dist/ "bluehost:$WEBROOT/"
