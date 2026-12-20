@@ -288,7 +288,11 @@ routes.login2 = async (req) => {
   const code = String(b.code || '').trim();
   let ok = false;
   if (/^\d[\d\s]{5,7}$/.test(code)) {
-    const st = twofa.check(twofa.open(u.totp.s, store.secret()), code, u.totp.last);
+    let secret;
+    // Encrypted with another SESSION_SECRET (e.g. accounts copied from another host): say so instead of failing.
+    try { secret = twofa.open(u.totp.s, store.secret()); }
+    catch (e) { fail(401, 'Your two-step code cannot be checked on this server yet. Sign in with one of your backup codes, then set up two-step sign-in again under Your account, or ask an admin to reset it.'); }
+    const st = twofa.check(secret, code, u.totp.last);
     if (st >= 0) { u.totp.last = st; ok = true; }
   } else if (code) {
     const hsh = twofa.hashCode(code, u.email);
