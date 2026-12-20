@@ -7,7 +7,7 @@
   },
   "message": {
     "small_label": "Booking confirmed",
-    "page_heading": "Asante. *Your table is booked.*",
+    "page_heading": "Thank you! *Your table is booked.*",
     "intro": "Your confirmation is on its way. If your plans change, call us on [+254 705 999 997](tel:+254705999997).",
     "button_1": {
       "label": "See the menus",
@@ -17,5 +17,10 @@
       "label": "Back to home",
       "href": "index.html"
     }
-  }
+  },
+  "layout": [
+    {
+      "key": "message"
+    }
+  ]
 }
