@@ -2838,3 +2838,7 @@ select.field__input { appearance: none; background-image: url("data:image/svg+xm
    so a longer caption (Coffee) no longer pushes its button lower than the rest. */
 .introcards--even .introcard__body p { margin-bottom: var(--s-3); }
 .introcards--even .introcard__body .introcard__btn { margin-top: auto; }
+
+/* Footer credit */
+.site-footer__credit a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
+.site-footer__credit a:hover { color: var(--gold-2); }
